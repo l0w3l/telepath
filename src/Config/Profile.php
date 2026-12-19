@@ -43,8 +43,21 @@ final class Profile
             'allowed_updates' => UpdateTypeEnum::toArray(explode(',', $value)),
             'whitelist', 'blacklist' => $this->parseIntList($value),
             'parse_mode' => ParseModeEnum::from($value)->value,
+            'chat_id_fallback' => $this->parseChatIdFallback($value),
             default => $value,
         };
+    }
+
+    private function parseChatIdFallback(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $chatId = (int) $value;
+
+        // Older published configs cast an unset env value to 0.
+        return $chatId === 0 ? null : $chatId;
     }
 
     /**

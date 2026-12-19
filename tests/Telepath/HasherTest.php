@@ -28,3 +28,11 @@ test('hasher short hash is deterministic and respects length', function (): void
         ->and(Hasher::shortHash('button-class', 4))->toHaveLength(4)
         ->and(Hasher::shortHash('button-class'))->toHaveLength(8);
 });
+
+test('hasher decrypts legacy base62 values', function (): void {
+    expect(Hasher::decrypt('bZPxYHib4W6zMeRdMgs'))->toBe('legacy-payload');
+});
+
+test('hasher rejects invalid payloads', function (): void {
+    expect(fn () => Hasher::decrypt('not a valid payload!'))->toThrow(DecryptException::class);
+});

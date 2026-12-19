@@ -9,6 +9,8 @@ Telegram bot SDK for Laravel inspired by [phptg/bot-api](https://github.com/phpt
 
 SDK supports routes and long pooling \ webhook handling
 
+See [UPGRADING.md](UPGRADING.md) for migration notes when upgrading from older versions.
+
 ## How To Install
 
 Install package via composer and publish config file:
