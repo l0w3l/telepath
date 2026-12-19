@@ -68,6 +68,16 @@ class TelegramRouter implements TelegramRouterInterface
         return $this->createRule(UpdateTypeEnum::STOPPED_MESSAGE_GENERATION, $handler);
     }
 
+    public function onWidgetQuery(string|callable|Closure|array $handler, ?string $pattern = null): LaravelRoute
+    {
+        return $this->createRule(UpdateTypeEnum::WIDGET_QUERY, $handler, $pattern);
+    }
+
+    public function onSharedWidgetQuery(string|callable|Closure|array $handler, ?string $pattern = null): LaravelRoute
+    {
+        return $this->createRule(UpdateTypeEnum::SHARED_WIDGET_QUERY, $handler, $pattern);
+    }
+
     public function onMessageEdit(string|callable|Closure|array $handler, ?string $pattern = null): LaravelRoute
     {
         return $this->createRule(UpdateTypeEnum::EDITED_MESSAGE, $handler, $pattern);
@@ -180,7 +190,7 @@ class TelegramRouter implements TelegramRouterInterface
 
     public function group(array|callable $attributes, ?callable $callback = null): Router
     {
-        if ($attributes instanceof Closure) {
+        if (! is_array($attributes)) {
             $callback = $attributes;
             $attributes = [];
         }

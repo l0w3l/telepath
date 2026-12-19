@@ -45,7 +45,7 @@ class KeyGenerateCommand extends Command
         $path = base_path('.env');
         $key = 'TELEPATH_SECRET';
         $value = Str::random(64);
-        $content = File::get($path);
+        $content = File::exists($path) ? File::get($path) : '';
 
         if (preg_match("/^{$key}=.*/m", $content)) {
             $content = preg_replace(
@@ -54,7 +54,11 @@ class KeyGenerateCommand extends Command
                 $content
             );
         } else {
-            $content .= PHP_EOL."{$key}={$value}";
+            if ($content !== '' && ! str_ends_with($content, PHP_EOL)) {
+                $content .= PHP_EOL;
+            }
+
+            $content .= "{$key}={$value}".PHP_EOL;
         }
 
         File::put($path, $content);

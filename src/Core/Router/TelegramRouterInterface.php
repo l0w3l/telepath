@@ -38,6 +38,24 @@ interface TelegramRouterInterface
     public function onStoppedMessageGeneration(string|callable|Closure|array $handler): Route;
 
     /**
+     * Registers a handler for the 'widget_query' update type.
+     *
+     * @param  class-string|callable|Closure|array  $handler
+     *
+     * @link https://core.telegram.org/bots/api#widgetquery
+     */
+    public function onWidgetQuery(string|callable|Closure|array $handler, ?string $pattern = null): Route;
+
+    /**
+     * Registers a handler for the 'shared_widget_query' update type.
+     *
+     * @param  class-string|callable|Closure|array  $handler
+     *
+     * @link https://core.telegram.org/bots/api#sharedwidgetquery
+     */
+    public function onSharedWidgetQuery(string|callable|Closure|array $handler, ?string $pattern = null): Route;
+
+    /**
      * Registers a handler for the 'edited_message' update type.
      *
      * @param  class-string|callable|Closure|array  $handler

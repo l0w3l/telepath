@@ -6,7 +6,6 @@ namespace Lowel\Telepath\Http\Middlewares\Messages;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Lowel\Telepath\Facades\Extrasense;
 
@@ -16,7 +15,7 @@ use Lowel\Telepath\Facades\Extrasense;
  */
 final class OnlyForUsersMiddleware
 {
-    public function handler(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next): mixed
     {
         $user = Extrasense::user();
 

@@ -16,7 +16,9 @@ class TelegramGuard implements Guard
 {
     protected ?Authenticatable $tgUser = null;
 
-    public function __construct(public Update $update) {}
+    private ?int $tgUserUpdateId = null;
+
+    public function __construct(public ?Update $update = null) {}
 
     /**
      * @throws UserNotFoundInCurrentContextException
@@ -24,15 +26,48 @@ class TelegramGuard implements Guard
      */
     public function user(): ?Authenticatable
     {
+        $update = $this->resolveUpdate();
+
+        $this->syncUserWithUpdateId($update->updateId);
+
         if ($this->tgUser) {
             return $this->tgUser;
         }
 
-        $telegramId = Extrasense::replicate($this->update)->user()->id;
+        $telegramId = Extrasense::replicate($update)->user()->id;
 
         $this->tgUser = TgUser::where('telegram_id', $telegramId)->first();
 
         return $this->tgUser;
+    }
+
+    /**
+     * @throws UpdateNotFoundInCurrentContextException
+     */
+    protected function resolveUpdate(): Update
+    {
+        return $this->update ?? Extrasense::update();
+    }
+
+    protected function resolveUpdateId(): ?int
+    {
+        if ($this->update !== null) {
+            return $this->update->updateId;
+        }
+
+        try {
+            return Extrasense::update()->updateId;
+        } catch (UpdateNotFoundInCurrentContextException) {
+            return null;
+        }
+    }
+
+    private function syncUserWithUpdateId(?int $updateId): void
+    {
+        if ($this->tgUserUpdateId !== $updateId) {
+            $this->tgUser = null;
+            $this->tgUserUpdateId = $updateId;
+        }
     }
 
     public function id(): int|string|null
@@ -52,6 +87,8 @@ class TelegramGuard implements Guard
 
     public function hasUser(): bool
     {
+        $this->syncUserWithUpdateId($this->resolveUpdateId());
+
         return $this->tgUser !== null;
     }
 
@@ -63,6 +100,7 @@ class TelegramGuard implements Guard
     public function setUser(Authenticatable $user): static
     {
         $this->tgUser = $user;
+        $this->tgUserUpdateId = $this->resolveUpdateId();
 
         return $this;
     }

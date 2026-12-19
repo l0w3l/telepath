@@ -33,6 +33,14 @@ it('handles null values in cache', function () {
     expect($profile->chatIdFallback)->toBeNull();
 });
 
+it('normalizes legacy zero chat id fallback to null', function () {
+    Config::set('telepath.profiles.default.chat_id_fallback', 0);
+
+    $profile = new Profile('default');
+
+    expect($profile->chatIdFallback)->toBeNull();
+});
+
 it('uses mutators and caches the result', function () {
     Config::set('telepath.profiles.default.allowed_updates', 'message,callback_query');
 

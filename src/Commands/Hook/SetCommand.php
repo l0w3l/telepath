@@ -39,7 +39,7 @@ class SetCommand extends Command
             $this->warn('TELEPATH_SECRET was not found.');
 
             if ($this->confirm('Do you want to generate it?', true)) {
-                Artisan::call(KeyGenerateCommand::class);
+                Artisan::call('telepath:key:generate');
             }
         }
 

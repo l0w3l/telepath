@@ -36,25 +36,28 @@ enum UpdateTypeEnum: string
     case MANAGED_BOT = 'managed_bot';
     case SUBSCRIPTION = 'subscription';
     case STOPPED_MESSAGE_GENERATION = 'stopped_message_generation';
+    case WIDGET_QUERY = 'widget_query';
+    case SHARED_WIDGET_QUERY = 'shared_widget_query';
 
     public static function resolve(Update $update): array
     {
         static $map = null;
 
         $map ??= array_combine(
-            array_map(fn (self $type) => Str::camel($type->value), self::cases()),
+            array_map(static fn (self $type): string => Str::camel($type->value), self::cases()),
             self::cases()
         );
 
+        $properties = get_object_vars($update);
         $types = [];
 
         foreach ($map as $property => $type) {
-            if ($update->{$property}) {
-                $types[$type->value] = $type;
+            if ($properties[$property] ?? null) {
+                $types[] = $type;
             }
         }
 
-        return array_values($types);
+        return $types;
     }
 
     public static function extractText(Update $update, UpdateTypeEnum $type): ?string
@@ -70,6 +73,8 @@ enum UpdateTypeEnum: string
             UpdateTypeEnum::CALLBACK_QUERY => $update->callbackQuery->data,
             UpdateTypeEnum::BUSINESS_MESSAGE => $update->businessMessage->text,
             UpdateTypeEnum::EDIT_BUSINESS_MESSAGE => $update->editedBusinessMessage->text,
+            UpdateTypeEnum::WIDGET_QUERY => $update->widgetQuery->data,
+            UpdateTypeEnum::SHARED_WIDGET_QUERY => $update->sharedWidgetQuery->data,
             default => null,
         };
     }
