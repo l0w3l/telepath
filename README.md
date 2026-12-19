@@ -155,6 +155,16 @@ return [
     */
 
     'base_uri' => env('TELEPATH_BASE_URL', 'https://api.telegram.org'),
+
+    // Logs full Telegram API payloads and responses through phptg logger (opt-in)
+    'log_api_calls' => (bool) env('TELEPATH_LOG_API_CALLS', false),
+
+    'http' => [
+        'timeout' => (int) env('TELEPATH_HTTP_TIMEOUT', 30),
+        'download_timeout' => (int) env('TELEPATH_HTTP_DOWNLOAD_TIMEOUT', 120),
+        'connect_timeout' => (int) env('TELEPATH_HTTP_CONNECT_TIMEOUT', 5),
+    ],
+
     'conversation' => [
         'ttl' => (int) env('TELEPATH_CONVERSATION_TIMEOUT', 60),
     ],
@@ -174,7 +184,7 @@ return [
             'token' => env('TELEPATH_TOKEN'),
             'offset' => (int) env('TELEPATH_OFFSET', 0),
             'limit' => (int) env('TELEPATH_LIMIT', 100),
-            'timeout' => (int) env('TELEPATH_TIMEOUT', 30),
+            'timeout' => (int) env('TELEPATH_TIMEOUT', 5),
             'allowed_updates' => env('TELEPATH_ALLOWED_UPDATES', '*'),
 
             'whitelist' => env('TELEPATH_ADMINS', ''),
@@ -190,6 +200,11 @@ return [
 The only one necessary thing is the *token* field. But lets try looks on all fields little closer:
 
 - *base_uri* - telegram api default domain (you can change if you are using [self-hosted solution](https://github.com/tdlib/telegram-bot-api));
+- *log_api_calls* - enable verbose phptg API logging (disabled by default; logs full payloads/responses);
+- *http* - HTTP transport timeouts in seconds:
+  - *timeout* - timeout for regular Telegram API requests (default 30);
+  - *download_timeout* - timeout for file downloads (default 120);
+  - *connect_timeout* - cURL connection timeout (default 5);
 - *conversation* - settings for dialog conversation that use memory to handle request in async mode:
   - *ttl* - decide how long conversation memory would work for each conversation message;
 - *routes* - path to the routes handlers definition context (default *routes/telegram.php*);

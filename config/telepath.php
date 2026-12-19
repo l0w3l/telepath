@@ -18,6 +18,19 @@ return [
     ],
     'base_uri' => env('TELEPATH_BASE_URL', 'https://api.telegram.org'),
     'store' => env('TELEPATH_CACHE_STORE', 'file'),
+
+    /*
+     * Log Telegram API requests/responses through phptg logger.
+     * WARNING: logs full request payloads and Telegram responses, including update batches.
+     */
+    'log_api_calls' => (bool) env('TELEPATH_LOG_API_CALLS', false),
+
+    'http' => [
+        'timeout' => (int) env('TELEPATH_HTTP_TIMEOUT', 30),
+        'download_timeout' => (int) env('TELEPATH_HTTP_DOWNLOAD_TIMEOUT', 120),
+        'connect_timeout' => (int) env('TELEPATH_HTTP_CONNECT_TIMEOUT', 5),
+    ],
+
     'conversation' => [
         'ttl' => (int) env('TELEPATH_CONVERSATION_TIMEOUT', 60),
     ],

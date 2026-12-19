@@ -6,6 +6,7 @@ namespace Lowel\Telepath;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use LogicException;
 use Lowel\Telepath\Commands\Handler\MakeHandlerCommand;
 use Lowel\Telepath\Commands\Hook\KeyGenerateCommand;
 use Lowel\Telepath\Commands\Hook\RemoveCommand;
@@ -27,6 +28,9 @@ use Lowel\Telepath\Http\Guards\TelegramGuard;
 use Lowel\Telepath\Http\Middlewares\Authorization\TelegramOriginMiddleware;
 use Lowel\Telepath\Http\Middlewares\ErrorHandlers\ErrorReportMiddleware;
 use Phptg\BotApi\TelegramBotApi;
+use Phptg\BotApi\Transport\CurlTransport;
+use Phptg\BotApi\Transport\NativeTransport;
+use Phptg\BotApi\Transport\TransportInterface;
 use Phptg\BotApi\Type\Update\Update;
 use Spatie\LaravelPackageTools\Exceptions\InvalidPackage;
 use Spatie\LaravelPackageTools\Package;
@@ -99,16 +103,49 @@ class TelepathServiceProvider extends PackageServiceProvider
             return $app->make(TelegramRouter::class);
         });
 
-        $this->app->bind(TelegramBotApi::class, function () {
+        $this->app->singleton(TransportInterface::class, fn () => $this->createTransport());
+
+        $this->app->singleton(TelegramBotApi::class, function ($app) {
             return new TelegramBotApi(
                 token: Extrasense::profile()->token,
                 baseUrl: config('telepath.base_uri'),
-                logger: logger());
+                transport: $app->make(TransportInterface::class),
+                logger: config('telepath.log_api_calls') ? logger() : null,
+            );
         });
 
         Context::register($this->app);
 
         $this->loadRoutes();
+    }
+
+    private function createTransport(): TransportInterface
+    {
+        $timeout = (int) config('telepath.http.timeout', 30);
+        $downloadTimeout = (int) config('telepath.http.download_timeout', 120);
+        $connectTimeout = (int) config('telepath.http.connect_timeout', 5);
+
+        if (extension_loaded('curl')) {
+            $extraCurlOptions = [];
+
+            if ($connectTimeout > 0) {
+                $extraCurlOptions[CURLOPT_CONNECTTIMEOUT] = $connectTimeout;
+            }
+
+            return new CurlTransport(
+                timeout: $timeout > 0 ? $timeout : null,
+                downloadFileTimeout: $downloadTimeout > 0 ? $downloadTimeout : null,
+                extraCurlOptions: $extraCurlOptions,
+            );
+        }
+
+        if ((bool) ini_get('allow_url_fopen')) {
+            return new NativeTransport;
+        }
+
+        throw new LogicException(
+            'Failed to initialize Telegram transport: enable ext-curl or allow_url_fopen.'
+        );
     }
 
     private function loadRoutes(): void
