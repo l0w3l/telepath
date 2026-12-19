@@ -12,7 +12,7 @@ abstract class AbstractKeyboardBuilder implements KeyboardBuilderInterface
     /**
      * @var ButtonInterface[][]
      */
-    protected array $keyboardMarkup = [[]];
+    protected array $keyboardMarkup = [];
 
     /**
      * @template TValue
@@ -71,11 +71,7 @@ abstract class AbstractKeyboardBuilder implements KeyboardBuilderInterface
             $clearButtons[] = $button;
         }
 
-        $lastButtonMatrixElementIndex = array_key_last($this->keyboardMarkup) - 1;
-
-        if (array_key_exists($lastButtonMatrixElementIndex, $this->keyboardMarkup) && ! empty($this->keyboardMarkup[$lastButtonMatrixElementIndex])) {
-            $this->keyboardMarkup[$lastButtonMatrixElementIndex] = array_merge($this->keyboardMarkup[$lastButtonMatrixElementIndex], $clearButtons);
-        } else {
+        if ($clearButtons !== []) {
             $this->keyboardMarkup[] = $clearButtons;
         }
 
@@ -93,7 +89,9 @@ abstract class AbstractKeyboardBuilder implements KeyboardBuilderInterface
             $clearButtons[] = $button;
         }
 
-        $this->keyboardMarkup = array_merge($this->keyboardMarkup, array_map(fn ($x) => [$x], $clearButtons));
+        if ($clearButtons !== []) {
+            $this->keyboardMarkup = array_merge($this->keyboardMarkup, array_map(fn ($x) => [$x], $clearButtons));
+        }
 
         return $this;
     }

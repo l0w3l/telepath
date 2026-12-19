@@ -16,7 +16,7 @@ class TelegramGuard implements Guard
 {
     protected ?Authenticatable $tgUser = null;
 
-    public function __construct(public Update $update) {}
+    public function __construct(public ?Update $update = null) {}
 
     /**
      * @throws UserNotFoundInCurrentContextException
@@ -28,11 +28,19 @@ class TelegramGuard implements Guard
             return $this->tgUser;
         }
 
-        $telegramId = Extrasense::replicate($this->update)->user()->id;
+        $telegramId = Extrasense::replicate($this->resolveUpdate())->user()->id;
 
         $this->tgUser = TgUser::where('telegram_id', $telegramId)->first();
 
         return $this->tgUser;
+    }
+
+    /**
+     * @throws UpdateNotFoundInCurrentContextException
+     */
+    protected function resolveUpdate(): Update
+    {
+        return $this->update ?? Extrasense::update();
     }
 
     public function id(): int|string|null

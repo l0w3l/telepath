@@ -50,8 +50,10 @@ return [
 
             'parse_mode' => ParseModeEnum::MARKDOWN->value,
 
-            // todo: currently works only in webhook
-            // BE CAREFUL: enabling this option may lead to lost updates if your bot cannot process them in time
+            // Number of retries after an exception and delay in seconds between retries.
+            // Applies to long polling and update handling.
+            // BE CAREFUL: retrying updates may lead to repeated side effects, and a failed update
+            // is skipped after the retry limit (making it possible to lose the update).
             'repeat_after_exception' => (int) env('TELEPATH_REPEAT_AFTER_EXCEPTION', 1),
             'timeout_after_exception' => (int) env('TELEPATH_TIMEOUT_AFTER_EXCEPTION', 5),
 

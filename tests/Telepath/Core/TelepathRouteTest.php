@@ -93,6 +93,33 @@ test('stopped message generation routes with chat context', function (): void {
     $this->dispatchTelegramUpdates();
 });
 
+test('widget query routes with user and chat context', function (): void {
+    $this->updatesMockBuilder->addWidgetQuery($this->name());
+
+    $this->withinTelegramRoutes(function (): void {
+        Telepath::onWidgetQuery(function (Update $update, Chat $chat, User $user): void {
+            expect($update->widgetQuery->data)->toEqual($this->name())
+                ->and($chat)->not()->toBeNull()
+                ->and($user)->not()->toBeNull();
+        }, $this->name());
+    });
+
+    $this->dispatchTelegramUpdates();
+});
+
+test('shared widget query routes with user context', function (): void {
+    $this->updatesMockBuilder->addSharedWidgetQuery($this->name());
+
+    $this->withinTelegramRoutes(function (): void {
+        Telepath::onSharedWidgetQuery(function (Update $update, User $user): void {
+            expect($update->sharedWidgetQuery->data)->toEqual($this->name())
+                ->and($user)->not()->toBeNull();
+        }, $this->name());
+    });
+
+    $this->dispatchTelegramUpdates();
+});
+
 test('edited message routes through Laravel router', function (): void {
     $this->updatesMockBuilder->addEditedMessage($this->name());
 

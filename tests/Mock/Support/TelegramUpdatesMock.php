@@ -93,6 +93,30 @@ class TelegramUpdatesMock
         ]);
     }
 
+    public function addWidgetQuery(string $data): self
+    {
+        return $this->add(UpdateTypeEnum::WIDGET_QUERY, [
+            'id' => uniqid(),
+            'from' => $this->user(),
+            'chat_instance' => uniqid(),
+            'type' => ['type' => 'data'],
+            'data' => $data,
+            'chat' => $this->chat(),
+            'message_id' => rand(1, 9999),
+        ]);
+    }
+
+    public function addSharedWidgetQuery(string $data): self
+    {
+        return $this->add(UpdateTypeEnum::SHARED_WIDGET_QUERY, [
+            'id' => uniqid(),
+            'from' => $this->user(),
+            'type' => ['type' => 'data'],
+            'data' => $data,
+            'widget_id' => 'widget-'.uniqid(),
+        ]);
+    }
+
     public function addEditedMessage(string $newText): self
     {
         return $this->add(UpdateTypeEnum::EDITED_MESSAGE, [

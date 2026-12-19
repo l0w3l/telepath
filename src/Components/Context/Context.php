@@ -79,6 +79,8 @@ class Context implements ContextInterface
                 ?? $update->myChatMember->from
                 ?? $update->chatJoinRequest->from
                 ?? $update->purchasedPaidMedia->from
+                ?? $update->widgetQuery->from
+                ?? $update->sharedWidgetQuery->from
                 ?? $update->chatBoost?->boost?->source?->getUser()
                 ?? throw new UserNotFoundInCurrentContextException('User not found in current context');
         } catch (UserNotFoundInCurrentContextException $e) {
@@ -122,6 +124,7 @@ class Context implements ContextInterface
 
             return $update->deletedBusinessMessages->chat
                 ?? $update->stoppedMessageGeneration->chat
+                ?? $update->widgetQuery->chat
                 ?? $update->messageReaction->chat
                 ?? $update->messageReactionCount->chat
                 ?? $update->pollAnswer->voterChat

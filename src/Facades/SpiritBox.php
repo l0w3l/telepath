@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Facade;
 use Lowel\Telepath\Core\Router\Keyboard\KeyboardBuilderInterface;
 use Phptg\BotApi\FailResult;
 use Phptg\BotApi\Method\AnswerCallbackQuery;
+use Phptg\BotApi\Method\AnswerWidgetQuery;
+use Phptg\BotApi\Method\DeleteBusinessAccountGift;
 use Phptg\BotApi\Method\DeleteChatPhoto;
 use Phptg\BotApi\Method\DeleteChatStickerSet;
 use Phptg\BotApi\Method\DeleteForumTopic;
@@ -18,8 +20,12 @@ use Phptg\BotApi\Method\EditChatSubscriptionInviteLink;
 use Phptg\BotApi\Method\EditForumTopic;
 use Phptg\BotApi\Method\EditGeneralForumTopic;
 use Phptg\BotApi\Method\EditMessageChecklist;
+use Phptg\BotApi\Method\EditMessageWidgetData;
+use Phptg\BotApi\Method\EditSharedWidgetData;
 use Phptg\BotApi\Method\EditStory;
 use Phptg\BotApi\Method\Game\SendGame;
+use Phptg\BotApi\Method\GetChatShareThemeBackdrops;
+use Phptg\BotApi\Method\GetUniqueGift;
 use Phptg\BotApi\Method\Payment\EditUserStarSubscription;
 use Phptg\BotApi\Method\Payment\SendInvoice;
 use Phptg\BotApi\Method\SendAnimation;
@@ -39,10 +45,13 @@ use Phptg\BotApi\Method\SendPhoto;
 use Phptg\BotApi\Method\SendPoll;
 use Phptg\BotApi\Method\SendRichMessage;
 use Phptg\BotApi\Method\SendRichMessageDraft;
+use Phptg\BotApi\Method\SendSharedWidget;
 use Phptg\BotApi\Method\SendVenue;
 use Phptg\BotApi\Method\SendVideo;
 use Phptg\BotApi\Method\SendVideoNote;
 use Phptg\BotApi\Method\SendVoice;
+use Phptg\BotApi\Method\SendWidget;
+use Phptg\BotApi\Method\SetMySettings;
 use Phptg\BotApi\Method\Sticker\DeleteStickerFromSet;
 use Phptg\BotApi\Method\Sticker\DeleteStickerSet;
 use Phptg\BotApi\Method\Sticker\SendGift;
@@ -58,6 +67,7 @@ use Phptg\BotApi\Method\UpdatingMessage\EditMessageText;
 use Phptg\BotApi\TelegramBotApi;
 use Phptg\BotApi\Type\BotCommandScope;
 use Phptg\BotApi\Type\ChatInviteLink;
+use Phptg\BotApi\Type\ChatShareThemeBackdrops;
 use Phptg\BotApi\Type\EphemeralMessageParameters;
 use Phptg\BotApi\Type\ForceReply;
 use Phptg\BotApi\Type\InlineKeyboardMarkup;
@@ -83,6 +93,7 @@ use Phptg\BotApi\Type\ReplyParameters;
 use Phptg\BotApi\Type\Story;
 use Phptg\BotApi\Type\StoryArea;
 use Phptg\BotApi\Type\SuggestedPostParameters;
+use Phptg\BotApi\Type\UniqueGift;
 use SensitiveParameter;
 
 /**
@@ -127,28 +138,28 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendAnimation(
-                $chatId ?? Extrasense::chat()->id,
-                $animation,
-                $businessConnectionId,
-                $messageThreadId,
-                $duration,
-                $width,
-                $height,
-                $thumbnail,
-                $caption,
-                $parseMode ?? Extrasense::profile()->parseMode,
-                $captionEntities,
-                $showCaptionAboveMedia,
-                $hasSpoiler,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                animation: $animation,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                duration: $duration,
+                width: $width,
+                height: $height,
+                thumbnail: $thumbnail,
+                caption: $caption,
+                parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+                captionEntities: $captionEntities,
+                showCaptionAboveMedia: $showCaptionAboveMedia,
+                hasSpoiler: $hasSpoiler,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -183,26 +194,26 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendAudio(
-                $chatId ?? Extrasense::chat()->id,
-                $audio,
-                $businessConnectionId,
-                $messageThreadId,
-                $caption,
-                $parseMode ?? Extrasense::profile()->parseMode,
-                $captionEntities,
-                $duration,
-                $performer,
-                $title,
-                $thumbnail,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                audio: $audio,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                caption: $caption,
+                parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+                captionEntities: $captionEntities,
+                duration: $duration,
+                performer: $performer,
+                title: $title,
+                thumbnail: $thumbnail,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -251,22 +262,22 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendContact(
-                $chatId ?? Extrasense::chat()->id,
-                $phoneNumber,
-                $firstName,
-                $businessConnectionId,
-                $messageThreadId,
-                $lastName,
-                $vcard,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                phoneNumber: $phoneNumber,
+                firstName: $firstName,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                lastName: $lastName,
+                vcard: $vcard,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -363,24 +374,24 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendDocument(
-                $chatId ?? Extrasense::chat()->id,
-                $document,
-                $businessConnectionId,
-                $messageThreadId,
-                $thumbnail,
-                $caption,
-                $parseMode ?? Extrasense::profile()->parseMode,
-                $captionEntities,
-                $disableContentTypeDetection,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                document: $document,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                thumbnail: $thumbnail,
+                caption: $caption,
+                parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+                captionEntities: $captionEntities,
+                disableContentTypeDetection: $disableContentTypeDetection,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -551,24 +562,24 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendLocation(
-                $chatId ?? Extrasense::chat()->id,
-                $latitude,
-                $longitude,
-                $businessConnectionId,
-                $messageThreadId,
-                $horizontalAccuracy,
-                $livePeriod,
-                $heading,
-                $proximityAlertRadius,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                latitude: $latitude,
+                longitude: $longitude,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                horizontalAccuracy: $horizontalAccuracy,
+                livePeriod: $livePeriod,
+                heading: $heading,
+                proximityAlertRadius: $proximityAlertRadius,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -635,22 +646,22 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendMessage(
-                $chatId ?? Extrasense::chat()->id,
-                $text,
-                $businessConnectionId,
-                $messageThreadId,
-                $parseMode ?? Extrasense::profile()->parseMode,
-                $entities,
-                $linkPreviewOptions,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                text: $text,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+                entities: $entities,
+                linkPreviewOptions: $linkPreviewOptions,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -733,24 +744,24 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendPhoto(
-                $chatId ?? Extrasense::chat()->id,
-                $photo,
-                $businessConnectionId,
-                $messageThreadId,
-                $caption,
-                $parseMode ?? Extrasense::profile()->parseMode,
-                $captionEntities,
-                $showCaptionAboveMedia,
-                $hasSpoiler,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                photo: $photo,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                caption: $caption,
+                parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+                captionEntities: $captionEntities,
+                showCaptionAboveMedia: $showCaptionAboveMedia,
+                hasSpoiler: $hasSpoiler,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -828,6 +839,96 @@ class SpiritBox extends Facade
             replyParameters: $replyParameters,
             replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
             ephemeralMessageParameters: $ephemeralMessageParameters,
+        ));
+    }
+
+    /**
+     * @param  MessageEntity[]|null  $captionEntities
+     *
+     * @see https://core.telegram.org/bots/api#sendwidget
+     * @link TelegramBotApi::sendWidget()
+     */
+    public static function sendWidget(
+        string $html,
+        int|string|null $chatId = null,
+        ?int $messageThreadId = null,
+        ?int $width = null,
+        ?int $height = null,
+        ?string $publicData = null,
+        ?string $chatData = null,
+        ?string $caption = null,
+        ?string $parseMode = null,
+        ?array $captionEntities = null,
+        ?bool $showCaptionAboveMedia = null,
+        ?bool $allowQueries = null,
+        ?bool $isShared = null,
+        ?bool $disableNotification = null,
+        ?bool $protectContent = null,
+        ?bool $allowPaidBroadcast = null,
+        ?string $messageEffectId = null,
+        ?ReplyParameters $replyParameters = null,
+        KeyboardBuilderInterface|InlineKeyboardMarkup|ReplyKeyboardMarkup|ReplyKeyboardRemove|ForceReply|null $replyMarkup = null,
+    ): FailResult|Message {
+        return self::call(new SendWidget(
+            chatId: $chatId ?? Extrasense::chat()->id,
+            html: $html,
+            messageThreadId: $messageThreadId,
+            width: $width,
+            height: $height,
+            publicData: $publicData,
+            chatData: $chatData,
+            caption: $caption,
+            parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+            captionEntities: $captionEntities,
+            showCaptionAboveMedia: $showCaptionAboveMedia,
+            allowQueries: $allowQueries,
+            isShared: $isShared,
+            disableNotification: $disableNotification,
+            protectContent: $protectContent,
+            allowPaidBroadcast: $allowPaidBroadcast,
+            messageEffectId: $messageEffectId,
+            replyParameters: $replyParameters,
+            replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+        ));
+    }
+
+    /**
+     * @param  MessageEntity[]|null  $captionEntities
+     *
+     * @see https://core.telegram.org/bots/api#sendsharedwidget
+     * @link TelegramBotApi::sendSharedWidget()
+     */
+    public static function sendSharedWidget(
+        string $widgetId,
+        int|string|null $chatId = null,
+        ?int $messageThreadId = null,
+        ?string $chatData = null,
+        ?string $caption = null,
+        ?string $parseMode = null,
+        ?array $captionEntities = null,
+        ?bool $showCaptionAboveMedia = null,
+        ?bool $disableNotification = null,
+        ?bool $protectContent = null,
+        ?bool $allowPaidBroadcast = null,
+        ?string $messageEffectId = null,
+        ?ReplyParameters $replyParameters = null,
+        KeyboardBuilderInterface|InlineKeyboardMarkup|ReplyKeyboardMarkup|ReplyKeyboardRemove|ForceReply|null $replyMarkup = null,
+    ): FailResult|Message {
+        return self::call(new SendSharedWidget(
+            chatId: $chatId ?? Extrasense::chat()->id,
+            widgetId: $widgetId,
+            messageThreadId: $messageThreadId,
+            chatData: $chatData,
+            caption: $caption,
+            parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+            captionEntities: $captionEntities,
+            showCaptionAboveMedia: $showCaptionAboveMedia,
+            disableNotification: $disableNotification,
+            protectContent: $protectContent,
+            allowPaidBroadcast: $allowPaidBroadcast,
+            messageEffectId: $messageEffectId,
+            replyParameters: $replyParameters,
+            replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
         ));
     }
 
@@ -978,20 +1079,20 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendSticker(
-                $chatId ?? Extrasense::chat()->id,
-                $sticker,
-                $businessConnectionId,
-                $messageThreadId,
-                $emoji,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                sticker: $sticker,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                emoji: $emoji,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -1024,26 +1125,26 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendVenue(
-                $chatId ?? Extrasense::chat()->id,
-                $latitude,
-                $longitude,
-                $title,
-                $address,
-                $businessConnectionId,
-                $messageThreadId,
-                $foursquareId,
-                $foursquareType,
-                $googlePlaceId,
-                $googlePlaceType,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                latitude: $latitude,
+                longitude: $longitude,
+                title: $title,
+                address: $address,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                foursquareId: $foursquareId,
+                foursquareType: $foursquareType,
+                googlePlaceId: $googlePlaceId,
+                googlePlaceType: $googlePlaceType,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -1083,31 +1184,31 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendVideo(
-                $chatId ?? Extrasense::chat()->id,
-                $video,
-                $businessConnectionId,
-                $messageThreadId,
-                $duration,
-                $width,
-                $height,
-                $thumbnail,
-                $caption,
-                $parseMode ?? Extrasense::profile()->parseMode,
-                $captionEntities,
-                $showCaptionAboveMedia,
-                $hasSpoiler,
-                $supportsStreaming,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $cover,
-                $startTimestamp,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                video: $video,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                duration: $duration,
+                width: $width,
+                height: $height,
+                thumbnail: $thumbnail,
+                caption: $caption,
+                parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+                captionEntities: $captionEntities,
+                showCaptionAboveMedia: $showCaptionAboveMedia,
+                hasSpoiler: $hasSpoiler,
+                supportsStreaming: $supportsStreaming,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                cover: $cover,
+                startTimestamp: $startTimestamp,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -1136,22 +1237,22 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendVideoNote(
-                $chatId ?? Extrasense::chat()->id,
-                $videoNote,
-                $businessConnectionId,
-                $messageThreadId,
-                $duration,
-                $length,
-                $thumbnail,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                videoNote: $videoNote,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                duration: $duration,
+                length: $length,
+                thumbnail: $thumbnail,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -1183,23 +1284,23 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendVoice(
-                $chatId ?? Extrasense::chat()->id,
-                $voice,
-                $businessConnectionId,
-                $messageThreadId,
-                $caption,
-                $parseMode ?? Extrasense::profile()->parseMode,
-                $captionEntities,
-                $duration,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                $replyParameters,
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                voice: $voice,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                caption: $caption,
+                parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+                captionEntities: $captionEntities,
+                duration: $duration,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters,
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -1432,6 +1533,42 @@ class SpiritBox extends Facade
     }
 
     /**
+     * @see https://core.telegram.org/bots/api#editmessagewidgetdata
+     * @link TelegramBotApi::editMessageWidgetData()
+     */
+    public static function editMessageWidgetData(
+        int|string|null $chatId = null,
+        ?int $messageId = null,
+        ?string $inlineMessageId = null,
+        ?string $publicData = null,
+        ?string $chatData = null,
+    ): FailResult|true {
+        return self::call(
+            new EditMessageWidgetData(
+                chatId: $inlineMessageId === null ? $chatId ?? Extrasense::chat()->id : null,
+                messageId: $inlineMessageId === null ? $messageId ?? Extrasense::message()->messageId : null,
+                inlineMessageId: $inlineMessageId,
+                publicData: $publicData,
+                chatData: $chatData,
+            ),
+        );
+    }
+
+    /**
+     * @see https://core.telegram.org/bots/api#editsharedwidgetdata
+     * @link TelegramBotApi::editSharedWidgetData()
+     */
+    public static function editSharedWidgetData(
+        string $widgetId,
+        string $publicData,
+        ?int $cacheTime = null,
+    ): FailResult|true {
+        return self::call(
+            new EditSharedWidgetData($widgetId, $publicData, $cacheTime),
+        );
+    }
+
+    /**
      * @see https://core.telegram.org/bots/api#editstory
      *
      * @param  MessageEntity[]|null  $captionEntities
@@ -1588,22 +1725,22 @@ class SpiritBox extends Facade
     ): FailResult|Message {
         return self::call(
             new SendMessage(
-                $chatId ?? Extrasense::chat()->id,
-                $text,
-                $businessConnectionId,
-                $messageThreadId,
-                $parseMode ?? Extrasense::profile()->parseMode,
-                $entities,
-                $linkPreviewOptions,
-                $disableNotification,
-                $protectContent,
-                $messageEffectId,
-                new ReplyParameters(Extrasense::message()->messageId),
-                $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
-                $allowPaidBroadcast,
-                $directMessagesTopicId,
-                $suggestedPostParameters,
-                $ephemeralMessageParameters,
+                text: $text,
+                chatId: $chatId ?? Extrasense::chat()->id,
+                businessConnectionId: $businessConnectionId,
+                messageThreadId: $messageThreadId,
+                parseMode: $parseMode ?? Extrasense::profile()->parseMode,
+                entities: $entities,
+                linkPreviewOptions: $linkPreviewOptions,
+                disableNotification: $disableNotification,
+                protectContent: $protectContent,
+                messageEffectId: $messageEffectId,
+                replyParameters: $replyParameters ?? new ReplyParameters(Extrasense::message()->messageId),
+                replyMarkup: $replyMarkup instanceof KeyboardBuilderInterface ? $replyMarkup->build() : $replyMarkup,
+                allowPaidBroadcast: $allowPaidBroadcast,
+                directMessagesTopicId: $directMessagesTopicId,
+                suggestedPostParameters: $suggestedPostParameters,
+                ephemeralMessageParameters: $ephemeralMessageParameters,
             ),
         );
     }
@@ -1622,5 +1759,106 @@ class SpiritBox extends Facade
         return self::call(
             new AnswerCallbackQuery($callbackQueryId ?? Extrasense::update()->callbackQuery->id, $text, $showAlert, $url, $cacheTime),
         );
+    }
+
+    /**
+     * @see https://core.telegram.org/bots/api#answerwidgetquery
+     * @link TelegramBotApi::answerWidgetQuery()
+     */
+    public static function answerWidgetQuery(
+        ?string $widgetQueryId = null,
+        ?string $data = null,
+    ): FailResult|true {
+        if ($widgetQueryId === null) {
+            $update = Extrasense::update();
+
+            $widgetQueryId = match (true) {
+                $update->widgetQuery !== null => $update->widgetQuery->id,
+                $update->sharedWidgetQuery !== null => $update->sharedWidgetQuery->id,
+                default => null,
+            };
+        }
+
+        if ($widgetQueryId === null) {
+            throw new \RuntimeException('Widget query not found in current context');
+        }
+
+        return self::call(
+            new AnswerWidgetQuery(
+                widgetQueryId: $widgetQueryId,
+                data: $data,
+            ),
+        );
+    }
+
+    /**
+     * @see https://core.telegram.org/bots/api#setmysettings
+     * @link TelegramBotApi::setMySettings()
+     */
+    public static function setMySettings(
+        ?bool $supportsInlineQueries = null,
+        ?string $inlineQueryPlaceholder = null,
+        ?bool $needsInlineQueryLocation = null,
+        ?int $inlineFeedbackShareDenominator = null,
+        ?bool $canJoinGroups = null,
+        ?bool $canReadAllGroupMessages = null,
+        ?bool $canConnectToBusiness = null,
+        ?bool $canManageBots = null,
+        ?bool $supportsGuestQueries = null,
+        ?bool $supportsJoinRequestQueries = null,
+        ?bool $hasTopicsEnabled = null,
+        ?bool $allowsUsersToCreateTopics = null,
+        ?bool $hasTopicSidebar = null,
+        ?bool $canCommunicateWithBots = null,
+        ?string $callbackQueryMode = null,
+    ): FailResult|true {
+        return self::call(
+            new SetMySettings(
+                supportsInlineQueries: $supportsInlineQueries,
+                inlineQueryPlaceholder: $inlineQueryPlaceholder,
+                needsInlineQueryLocation: $needsInlineQueryLocation,
+                inlineFeedbackShareDenominator: $inlineFeedbackShareDenominator,
+                canJoinGroups: $canJoinGroups,
+                canReadAllGroupMessages: $canReadAllGroupMessages,
+                canConnectToBusiness: $canConnectToBusiness,
+                canManageBots: $canManageBots,
+                supportsGuestQueries: $supportsGuestQueries,
+                supportsJoinRequestQueries: $supportsJoinRequestQueries,
+                hasTopicsEnabled: $hasTopicsEnabled,
+                allowsUsersToCreateTopics: $allowsUsersToCreateTopics,
+                hasTopicSidebar: $hasTopicSidebar,
+                canCommunicateWithBots: $canCommunicateWithBots,
+                callbackQueryMode: $callbackQueryMode,
+            ),
+        );
+    }
+
+    /**
+     * @see https://core.telegram.org/bots/api#getchatsharethemebackdrops
+     * @link TelegramBotApi::getChatShareThemeBackdrops()
+     */
+    public static function getChatShareThemeBackdrops(): FailResult|ChatShareThemeBackdrops
+    {
+        return self::call(new GetChatShareThemeBackdrops);
+    }
+
+    /**
+     * @see https://core.telegram.org/bots/api#getuniquegift
+     * @link TelegramBotApi::getUniqueGift()
+     */
+    public static function getUniqueGift(string $name): FailResult|UniqueGift
+    {
+        return self::call(new GetUniqueGift($name));
+    }
+
+    /**
+     * @see https://core.telegram.org/bots/api#deletebusinessaccountgift
+     * @link TelegramBotApi::deleteBusinessAccountGift()
+     */
+    public static function deleteBusinessAccountGift(
+        string $businessConnectionId,
+        string $ownedGiftId,
+    ): FailResult|true {
+        return self::call(new DeleteBusinessAccountGift($businessConnectionId, $ownedGiftId));
     }
 }

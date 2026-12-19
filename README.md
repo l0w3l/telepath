@@ -47,10 +47,12 @@ Telepath::onMessage(function (Message $message): void {
 });
 ```
 
-### phptg/bot-api 0.22 features
+### phptg/bot-api 0.25 features
 
-Telepath routes the new `guest_message`, `managed_bot`, `subscription`, and
-`stopped_message_generation` updates. Register handlers in `routes/telegram.php`:
+Telepath is built on `phptg/bot-api` 0.25 (Telegram Bot API 10.5) and routes the
+`guest_message`, `managed_bot`, `subscription`, `stopped_message_generation`,
+`widget_query`, and `shared_widget_query` updates. Register handlers in
+`routes/telegram.php`:
 
 ```php
 use Lowel\Telepath\Facades\Telepath;
@@ -63,23 +65,33 @@ Telepath::onGuestMessage(function (Message $message): void {
 Telepath::onStoppedMessageGeneration(function (Update $update): void {
     $draftId = $update->stoppedMessageGeneration->draftId;
 });
+Telepath::onWidgetQuery(function (Update $update): void {
+    // $update->widgetQuery->data is also available as the route payload.
+});
 ```
 
-The `SpiritBox` facade supports rich messages, live photos, drafts, and
-ephemeral recipients with chat context defaults:
+The `SpiritBox` facade supports widgets, rich messages, live photos, drafts,
+and ephemeral recipients with chat context defaults:
 
 ```php
 use Lowel\Telepath\Facades\SpiritBox;
 use Phptg\BotApi\Type\EphemeralMessageParameters;
 use Phptg\BotApi\Type\InputRichMessage;
 
+SpiritBox::sendWidget('<b>Widget</b>', chatId: $chatId);
 SpiritBox::sendRichMessage(new InputRichMessage(html: '<b>Hello</b>'));
 SpiritBox::sendMessage('Private reply', ephemeralMessageParameters: new EphemeralMessageParameters($userId));
 SpiritBox::sendMessageDraft(42, 'Working...', canStop: true);
+SpiritBox::answerWidgetQuery(data: 'done');
 ```
 
 Other new upstream methods and types are available through `TelegramBotApi`
 injected into a handler or through `SpiritBox::call(new Method(...))`.
+
+Long polling (`php artisan telepath:run`) persists the current update offset in
+the configured cache store (`telepath.store`) and resumes from it after restart.
+Failed polls and update handlers are retried according to `repeat_after_exception`
+and `timeout_after_exception` profile settings.
 
 Start up:
 

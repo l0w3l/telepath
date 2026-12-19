@@ -84,7 +84,7 @@ class TelepathServiceProvider extends PackageServiceProvider
         parent::boot();
 
         Auth::extend('telegram', function ($app, $name, array $config) {
-            return new TelegramGuard(Extrasense::update());
+            return new TelegramGuard;
         });
     }
 
@@ -126,7 +126,11 @@ class TelepathServiceProvider extends PackageServiceProvider
             app(TelegramRouterInterface::class)->group(['middleware' => [
                 ErrorReportMiddleware::class,
             ]], function () {
-                require config('telepath.routes');
+                $routes = config('telepath.routes');
+
+                if (is_string($routes) && is_file($routes)) {
+                    require $routes;
+                }
             });
 
             Route::any('/{any}', function () {

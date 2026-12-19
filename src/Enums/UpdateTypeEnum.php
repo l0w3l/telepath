@@ -36,6 +36,8 @@ enum UpdateTypeEnum: string
     case MANAGED_BOT = 'managed_bot';
     case SUBSCRIPTION = 'subscription';
     case STOPPED_MESSAGE_GENERATION = 'stopped_message_generation';
+    case WIDGET_QUERY = 'widget_query';
+    case SHARED_WIDGET_QUERY = 'shared_widget_query';
 
     public static function resolve(Update $update): array
     {
@@ -70,6 +72,8 @@ enum UpdateTypeEnum: string
             UpdateTypeEnum::CALLBACK_QUERY => $update->callbackQuery->data,
             UpdateTypeEnum::BUSINESS_MESSAGE => $update->businessMessage->text,
             UpdateTypeEnum::EDIT_BUSINESS_MESSAGE => $update->editedBusinessMessage->text,
+            UpdateTypeEnum::WIDGET_QUERY => $update->widgetQuery->data,
+            UpdateTypeEnum::SHARED_WIDGET_QUERY => $update->sharedWidgetQuery->data,
             default => null,
         };
     }
