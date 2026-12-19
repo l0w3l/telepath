@@ -16,6 +16,10 @@ final class AsyncSpiritBoxResource
 {
     const SLEEP_MS = 100;
 
+    const INITIAL_SLEEP_MS = 10;
+
+    const MAX_SLEEP_MS = 200;
+
     const DEFAULT_TIMEOUT_MS = 5000;
 
     private mixed $response = null;
@@ -34,18 +38,32 @@ final class AsyncSpiritBoxResource
         }
 
         $deadline = microtime(true) + ($timeoutMs / 1000);
+        $intervalMs = self::INITIAL_SLEEP_MS;
 
-        while ($this->spiritBoxRequestJob->status() === AsyncRequestEnum::PENDING) {
-            if (microtime(true) >= $deadline) {
+        while (true) {
+            $record = $this->spiritBoxRequestJob->record();
+            $status = $record['status'] ?? AsyncRequestEnum::EXPIRED;
+
+            if (is_string($status)) {
+                $status = AsyncRequestEnum::tryFrom($status) ?? AsyncRequestEnum::EXPIRED;
+            }
+
+            if ($status !== AsyncRequestEnum::PENDING) {
+                $this->response = $record['response'] ?? null;
+                $this->resolved = true;
+
+                return $this->response;
+            }
+
+            $remainingMs = ($deadline - microtime(true)) * 1000;
+
+            if ($remainingMs <= 0) {
                 throw new RuntimeException('Async SpiritBox request timed out.');
             }
 
-            Sleep::for(self::SLEEP_MS)->milliseconds();
+            Sleep::for(min($intervalMs, $remainingMs))->milliseconds();
+
+            $intervalMs = min(self::MAX_SLEEP_MS, $intervalMs * 2);
         }
-
-        $this->response = $this->spiritBoxRequestJob->response();
-        $this->resolved = true;
-
-        return $this->response;
     }
 }

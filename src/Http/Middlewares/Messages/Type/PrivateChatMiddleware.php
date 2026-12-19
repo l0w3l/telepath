@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Lowel\Telepath\Http\Middlewares\Messages\Type;
 
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Lowel\Telepath\Enums\ChatTypesEnum;
 use Lowel\Telepath\Facades\Extrasense;
 
@@ -15,11 +14,11 @@ use Lowel\Telepath\Facades\Extrasense;
  */
 final class PrivateChatMiddleware
 {
-    public function handler(Request $request, \Closure $next): Response
+    public function handle(Request $request, \Closure $next): mixed
     {
         $chat = Extrasense::chat();
 
-        if (! ChatTypesEnum::isPrivate($chat)) {
+        if (ChatTypesEnum::isPrivate($chat)) {
             return $next($request);
         } else {
             return response(status: 200);

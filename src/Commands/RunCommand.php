@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace Lowel\Telepath\Commands;
 
-use Generator;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Lowel\Telepath\Core\LongPolling\LongPollingRunner;
 use Lowel\Telepath\Core\Router\TelegramDispatcher;
-use Lowel\Telepath\Exceptions\TelegramException;
 use Lowel\Telepath\Facades\Extrasense;
-use Phptg\BotApi\FailResult;
 use Phptg\BotApi\TelegramBotApi;
+use Throwable;
 
 class RunCommand extends Command
 {
-    const int ERRORS_COUNT_THRESHOLD = 5;
-
     /**
      * The name and signature of the console command.
      *
@@ -34,51 +32,57 @@ class RunCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): int
     {
         $telegramBotApi = app()->make(TelegramBotApi::class);
         $dispatcher = app()->make(TelegramDispatcher::class);
+        $profile = Extrasense::profile();
 
         $this->info('Start up telegram long-pool process...');
 
         config()->set('telepath.get_updates', true);
 
-        pcntl_async_signals(true);
-
         $stopFlag = false;
-        pcntl_signal(SIGINT, function () use (&$stopFlag) {
-            $this->error('Interrupted');
 
-            $stopFlag = true;
-        });
+        if (function_exists('pcntl_async_signals') && function_exists('pcntl_signal')) {
+            pcntl_async_signals(true);
 
-        while (! $stopFlag) {
-            pcntl_signal_dispatch();
+            $interrupt = function () use (&$stopFlag): void {
+                $this->error('Interrupted');
 
-            $updates = $this->getUpdates($telegramBotApi);
+                $stopFlag = true;
+            };
 
-            foreach ($updates as $update) {
-                $dispatcher->dispatch($update);
+            pcntl_signal(SIGINT, $interrupt);
+
+            if (defined('SIGTERM')) {
+                pcntl_signal(SIGTERM, $interrupt);
             }
         }
-    }
 
-    private function getUpdates(TelegramBotApi $telegramBotApi): Generator
-    {
-        static $lastUpdateId = null;
+        $runner = new LongPollingRunner(
+            api: $telegramBotApi,
+            dispatcher: $dispatcher,
+            profile: $profile,
+            cache: Cache::store(config('telepath.store')),
+        );
 
-        $updates = $telegramBotApi->getUpdates($lastUpdateId, Extrasense::profile()->limit, Extrasense::profile()->timeout, Extrasense::profile()->allowedUpdates);
+        try {
+            $runner->run(function () use (&$stopFlag): bool {
+                if (function_exists('pcntl_signal_dispatch')) {
+                    pcntl_signal_dispatch();
+                }
 
-        if ($updates instanceof FailResult) {
-            Log::error('Failed to retrieve updates', ['update' => $updates]);
+                return $stopFlag;
+            });
+        } catch (Throwable $exception) {
+            Log::error('Telegram long polling stopped after repeated errors', ['exception' => $exception]);
 
-            throw new TelegramException($updates);
+            $this->error('Telegram long polling stopped: '.$exception->getMessage());
+
+            return self::FAILURE;
         }
 
-        foreach ($updates as $update) {
-            $lastUpdateId = $update->updateId + 1;
-
-            yield $update;
-        }
+        return self::SUCCESS;
     }
 }

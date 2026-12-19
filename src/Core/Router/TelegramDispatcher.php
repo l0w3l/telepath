@@ -7,21 +7,34 @@ namespace Lowel\Telepath\Core\Router;
 use Illuminate\Container\Container;
 use Illuminate\Http\Request;
 use Illuminate\Pipeline\Pipeline;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Lowel\Telepath\Components\Context\Context;
 use Lowel\Telepath\Enums\UpdateTypeEnum;
 use Phptg\BotApi\Type\Update\Update;
 use Symfony\Component\HttpFoundation\Response;
+use WeakMap;
 
 final readonly class TelegramDispatcher
 {
+    /**
+     * @var WeakMap<TelegramRouteDefinition, array{source: array<int|string, mixed>, excluded: array<int|string, mixed>, resolved: array<int|string, mixed>}>
+     */
+    private WeakMap $middlewareCache;
+
+    private ?TelegramRouteLoader $routeLoader;
+
     public function __construct(
         private Container $container,
         private Context $context,
         private TelegramRouteRegistry $registry,
         private TelegramRouteMatcher $matcher,
         private Router $router,
-    ) {}
+        ?TelegramRouteLoader $routeLoader = null,
+    ) {
+        $this->routeLoader = $routeLoader;
+        $this->middlewareCache = new WeakMap;
+    }
 
     public function dispatch(Update $update, ?UpdateTypeEnum $onlyType = null, ?string $payload = null, bool $manageContext = true): Response
     {
@@ -32,6 +45,9 @@ final readonly class TelegramDispatcher
         }
 
         try {
+            $routeLoader = $this->routeLoader ?? $this->container->make(TelegramRouteLoader::class);
+            $routeLoader->load();
+
             $response = response(status: 200);
 
             foreach ($onlyType === null ? UpdateTypeEnum::resolve($update) : [$onlyType] as $updateType) {
@@ -52,10 +68,12 @@ final readonly class TelegramDispatcher
 
     private function dispatchType(Update $update, UpdateTypeEnum $updateType, ?string $payload = null): Response
     {
+        if ($this->registry->forType($updateType) === []) {
+            return response(status: 200);
+        }
+
         $payload ??= $this->extractPayload($update, $updateType);
-        $request = $payload === null
-            ? RequestFactory::fromUpdate($updateType, $update)
-            : RequestFactory::fromRaw($update, $updateType, $payload);
+        $request = RequestFactory::fromPayload($update, $updateType, $payload);
         $definition = $this->matcher->match($this->registry, $updateType, $request);
 
         if ($definition === null) {
@@ -63,6 +81,11 @@ final readonly class TelegramDispatcher
         }
 
         $route = $definition->route();
+
+        if ($route === null) {
+            return response(status: 200);
+        }
+
         $route->setContainer($this->container)->setRouter($this->router);
         $route->bind($request);
         $request->setRouteResolver(static fn () => $route);
@@ -71,9 +94,9 @@ final readonly class TelegramDispatcher
         $this->container->instance('request', $request);
 
         try {
-            $result = $this->container->make(Pipeline::class)
+            $result = (new Pipeline($this->container))
                 ->send($request)
-                ->through($this->middlewareFor($definition))
+                ->through($this->middlewareFor($definition, $route))
                 ->then(static fn (Request $request): mixed => $route->run());
         } finally {
             $this->container->instance('request', $originalRequest);
@@ -96,13 +119,32 @@ final readonly class TelegramDispatcher
     /**
      * @return array<int|string, mixed>
      */
-    private function middlewareFor(TelegramRouteDefinition $definition): array
+    private function middlewareFor(TelegramRouteDefinition $definition, Route $route): array
     {
-        $middleware = [
+        $source = [
             ...$definition->middleware(),
-            ...$definition->route()->gatherMiddleware(),
+            ...$route->gatherMiddleware(),
+        ];
+        $excluded = $route->excludedMiddleware();
+
+        $cached = $this->middlewareCache[$definition] ?? null;
+
+        if (
+            $cached !== null
+            && $cached['source'] === $source
+            && $cached['excluded'] === $excluded
+        ) {
+            return $cached['resolved'];
+        }
+
+        $resolved = $this->router->resolveMiddleware($source, $excluded);
+
+        $this->middlewareCache[$definition] = [
+            'source' => $source,
+            'excluded' => $excluded,
+            'resolved' => $resolved,
         ];
 
-        return $this->router->resolveMiddleware($middleware, $definition->route()->excludedMiddleware());
+        return $resolved;
     }
 }

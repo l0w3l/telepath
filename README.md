@@ -9,6 +9,8 @@ Telegram bot SDK for Laravel inspired by [phptg/bot-api](https://github.com/phpt
 
 SDK supports routes and long pooling \ webhook handling
 
+See [UPGRADING.md](UPGRADING.md) for migration notes when upgrading from older versions.
+
 ## How To Install
 
 Install package via composer and publish config file:
@@ -47,10 +49,12 @@ Telepath::onMessage(function (Message $message): void {
 });
 ```
 
-### phptg/bot-api 0.22 features
+### phptg/bot-api 0.25 features
 
-Telepath routes the new `guest_message`, `managed_bot`, `subscription`, and
-`stopped_message_generation` updates. Register handlers in `routes/telegram.php`:
+Telepath is built on `phptg/bot-api` 0.25 (Telegram Bot API 10.5) and routes the
+`guest_message`, `managed_bot`, `subscription`, `stopped_message_generation`,
+`widget_query`, and `shared_widget_query` updates. Register handlers in
+`routes/telegram.php`:
 
 ```php
 use Lowel\Telepath\Facades\Telepath;
@@ -63,23 +67,35 @@ Telepath::onGuestMessage(function (Message $message): void {
 Telepath::onStoppedMessageGeneration(function (Update $update): void {
     $draftId = $update->stoppedMessageGeneration->draftId;
 });
+Telepath::onWidgetQuery(function (Update $update): void {
+    // $update->widgetQuery->data is also available as the route payload.
+});
 ```
 
-The `SpiritBox` facade supports rich messages, live photos, drafts, and
-ephemeral recipients with chat context defaults:
+The `SpiritBox` facade supports widgets, rich messages, live photos, drafts,
+and ephemeral recipients with chat context defaults:
 
 ```php
 use Lowel\Telepath\Facades\SpiritBox;
 use Phptg\BotApi\Type\EphemeralMessageParameters;
 use Phptg\BotApi\Type\InputRichMessage;
 
+SpiritBox::sendWidget('<b>Widget</b>', chatId: $chatId);
 SpiritBox::sendRichMessage(new InputRichMessage(html: '<b>Hello</b>'));
 SpiritBox::sendMessage('Private reply', ephemeralMessageParameters: new EphemeralMessageParameters($userId));
 SpiritBox::sendMessageDraft(42, 'Working...', canStop: true);
+SpiritBox::answerWidgetQuery(data: 'done');
 ```
 
 Other new upstream methods and types are available through `TelegramBotApi`
 injected into a handler or through `SpiritBox::call(new Method(...))`.
+
+Long polling (`php artisan telepath:run`) persists the current update offset in
+the configured cache store (`telepath.store`) once per received batch and resumes
+from it after restart (at-least-once delivery: a crash mid-batch may replay updates).
+Failed polls and update handlers are retried with exponential backoff according to
+`repeat_after_exception` and `timeout_after_exception` profile settings (telegram
+`retry_after` is respected for API rate limits).
 
 Start up:
 
@@ -143,6 +159,16 @@ return [
     */
 
     'base_uri' => env('TELEPATH_BASE_URL', 'https://api.telegram.org'),
+
+    // Logs full Telegram API payloads and responses through phptg logger (opt-in)
+    'log_api_calls' => (bool) env('TELEPATH_LOG_API_CALLS', false),
+
+    'http' => [
+        'timeout' => (int) env('TELEPATH_HTTP_TIMEOUT', 30),
+        'download_timeout' => (int) env('TELEPATH_HTTP_DOWNLOAD_TIMEOUT', 120),
+        'connect_timeout' => (int) env('TELEPATH_HTTP_CONNECT_TIMEOUT', 5),
+    ],
+
     'conversation' => [
         'ttl' => (int) env('TELEPATH_CONVERSATION_TIMEOUT', 60),
     ],
@@ -154,6 +180,14 @@ return [
 
     'profile' => 'default',
 
+    'async' => env('TELEPATH_ASYNC', false),
+
+    // Queue name for SpiritBoxAsync jobs; null uses the default queue.
+    'async_queue' => env('TELEPATH_ASYNC_QUEUE'),
+    'async_timeout' => (int) env('TELEPATH_ASYNC_TIMEOUT', 30),
+    'async_tries' => (int) env('TELEPATH_ASYNC_TRIES', 3),
+    'async_backoff' => (int) env('TELEPATH_ASYNC_BACKOFF', 5),
+
     /**
      * see @link \Lowel\Telepath\Config\Profile
      */
@@ -162,7 +196,7 @@ return [
             'token' => env('TELEPATH_TOKEN'),
             'offset' => (int) env('TELEPATH_OFFSET', 0),
             'limit' => (int) env('TELEPATH_LIMIT', 100),
-            'timeout' => (int) env('TELEPATH_TIMEOUT', 30),
+            'timeout' => (int) env('TELEPATH_TIMEOUT', 5),
             'allowed_updates' => env('TELEPATH_ALLOWED_UPDATES', '*'),
 
             'whitelist' => env('TELEPATH_ADMINS', ''),
@@ -178,15 +212,23 @@ return [
 The only one necessary thing is the *token* field. But lets try looks on all fields little closer:
 
 - *base_uri* - telegram api default domain (you can change if you are using [self-hosted solution](https://github.com/tdlib/telegram-bot-api));
+- *log_api_calls* - enable verbose phptg API logging (disabled by default; logs full payloads/responses);
+- *http* - HTTP transport timeouts in seconds:
+  - *timeout* - timeout for regular Telegram API requests (default 30);
+  - *download_timeout* - timeout for file downloads (default 120);
+  - *connect_timeout* - cURL connection timeout (default 5);
 - *conversation* - settings for dialog conversation that use memory to handle request in async mode:
   - *ttl* - decide how long conversation memory would work for each conversation message;
 - *routes* - path to the routes handlers definition context (default *routes/telegram.php*);
 - *profile* - default telegram bot profile name;
+- *async* - enable asynchronous SpiritBox responses (queue worker required; also makes callback answer async);
+- *async_queue* - queue name for SpiritBoxAsync jobs (default: application default queue);
+- *async_timeout* / *async_tries* / *async_backoff* - queue worker limits for SpiritBoxAsync jobs;
 - *profiles* - list of telegram bot profiles;
   - *token* - telegram bot token that you receive from [@BotFather](https://t.me/BotFather) (REQUIRED, pass throw TELEPATH_TOKEN env field);
-  - *offset* - telegram getUpdates offset field (default 0);
+  - *offset* - initial telegram getUpdates offset (default 0; subsequent offsets are persisted in `telepath.store` cache);
   - *limit* - telegram getUpdates limit field (default 100);
-  - *timeout* - telegram getUpdates timeout field (default 30);
+  - *timeout* - telegram getUpdates timeout field (default 5);
   - *allowed_updates* - telegram getUpdates allowed_updates field (default '*');
   - *whitelist* - comma separated list of user IDs that are allowed to interact with the bot (default empty);
   - *blacklist* - comma separated list of user IDs that are not allowed to interact with the bot (default empty);

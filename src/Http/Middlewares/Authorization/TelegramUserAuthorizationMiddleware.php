@@ -33,10 +33,16 @@ class TelegramUserAuthorizationMiddleware
             'is_bot' => $rawUser->isBot,
         ];
 
-        $tgUser = TgUser::updateOrCreate(
-            ['telegram_id' => $rawUser->id],
-            $data
-        );
+        $tgUser = TgUser::firstOrNew(['telegram_id' => $rawUser->id]);
+
+        // Database drivers return the boolean column as int, so cast it for the dirty comparison.
+        $tgUser->mergeCasts(['is_bot' => 'boolean']);
+
+        $tgUser->fill($data);
+
+        if (! $tgUser->exists || $tgUser->isDirty()) {
+            $tgUser->save();
+        }
 
         Auth::guard('telegram')->setUser($tgUser);
 

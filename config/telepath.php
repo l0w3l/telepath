@@ -18,6 +18,19 @@ return [
     ],
     'base_uri' => env('TELEPATH_BASE_URL', 'https://api.telegram.org'),
     'store' => env('TELEPATH_CACHE_STORE', 'file'),
+
+    /*
+     * Log Telegram API requests/responses through phptg logger.
+     * WARNING: logs full request payloads and Telegram responses, including update batches.
+     */
+    'log_api_calls' => (bool) env('TELEPATH_LOG_API_CALLS', false),
+
+    'http' => [
+        'timeout' => (int) env('TELEPATH_HTTP_TIMEOUT', 30),
+        'download_timeout' => (int) env('TELEPATH_HTTP_DOWNLOAD_TIMEOUT', 120),
+        'connect_timeout' => (int) env('TELEPATH_HTTP_CONNECT_TIMEOUT', 5),
+    ],
+
     'conversation' => [
         'ttl' => (int) env('TELEPATH_CONVERSATION_TIMEOUT', 60),
     ],
@@ -36,6 +49,14 @@ return [
      */
     'async' => env('TELEPATH_ASYNC', false),
 
+    // Queue name for SpiritBoxAsync jobs; null uses the default queue.
+    'async_queue' => env('TELEPATH_ASYNC_QUEUE'),
+
+    // Queue worker limits for SpiritBoxAsync jobs.
+    'async_timeout' => (int) env('TELEPATH_ASYNC_TIMEOUT', 30),
+    'async_tries' => (int) env('TELEPATH_ASYNC_TRIES', 3),
+    'async_backoff' => (int) env('TELEPATH_ASYNC_BACKOFF', 5),
+
     /**
      * see @link \Lowel\Telepath\Config\Profile
      */
@@ -50,8 +71,10 @@ return [
 
             'parse_mode' => ParseModeEnum::MARKDOWN->value,
 
-            // todo: currently works only in webhook
-            // BE CAREFUL: enabling this option may lead to lost updates if your bot cannot process them in time
+            // Number of retries after an exception and delay in seconds between retries.
+            // Applies to long polling and update handling.
+            // BE CAREFUL: retrying updates may lead to repeated side effects, and a failed update
+            // is skipped after the retry limit (making it possible to lose the update).
             'repeat_after_exception' => (int) env('TELEPATH_REPEAT_AFTER_EXCEPTION', 1),
             'timeout_after_exception' => (int) env('TELEPATH_TIMEOUT_AFTER_EXCEPTION', 5),
 

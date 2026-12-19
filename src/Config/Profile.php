@@ -37,25 +37,37 @@ final class Profile
         }
 
         $snakeName = Str::snake($name);
-        $mutator = $this->mutator($snakeName);
+        $value = config("telepath.profiles.{$this->profileName}.{$snakeName}");
 
-        return $this->cache[$name] = $mutator(config("telepath.profiles.{$this->profileName}.{$snakeName}"));
+        return $this->cache[$name] = match ($snakeName) {
+            'allowed_updates' => UpdateTypeEnum::toArray(explode(',', $value)),
+            'whitelist', 'blacklist' => $this->parseIntList($value),
+            'parse_mode' => ParseModeEnum::from($value)->value,
+            'chat_id_fallback' => $this->parseChatIdFallback($value),
+            default => $value,
+        };
     }
 
-    private function mutator(string $name): callable
+    private function parseChatIdFallback(mixed $value): ?int
     {
-        return match ($name) {
-            'allowed_updates' => fn ($value) => UpdateTypeEnum::toArray(explode(',', $value)),
-            'whitelist' => fn ($value) => array_map(
-                fn (string $x) => (int) $x,
-                array_filter(array_map('trim', explode(',', (string) $value)), fn (string $x) => $x !== '')
-            ),
-            'blacklist' => fn ($value) => array_map(
-                fn (string $x) => (int) $x,
-                array_filter(array_map('trim', explode(',', (string) $value)), fn (string $x) => $x !== '')
-            ),
-            'parse_mode' => fn ($value) => ParseModeEnum::from($value)->value,
-            default => fn ($value) => $value,
-        };
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $chatId = (int) $value;
+
+        // Older published configs cast an unset env value to 0.
+        return $chatId === 0 ? null : $chatId;
+    }
+
+    /**
+     * @return int[]
+     */
+    private function parseIntList(mixed $value): array
+    {
+        return array_map(
+            static fn (string $x) => (int) $x,
+            array_filter(array_map('trim', explode(',', (string) $value)), static fn (string $x) => $x !== '')
+        );
     }
 }

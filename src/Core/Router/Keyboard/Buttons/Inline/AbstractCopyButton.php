@@ -27,7 +27,7 @@ abstract class AbstractCopyButton extends AbstractInlineButton
     public function toButton(): InlineKeyboardButton|KeyboardButton
     {
         return new InlineKeyboardButton(
-            text: $this->getCopyText(),
+            text: $this->getText(),
             copyText: new CopyTextButton($this->getCopyText()),
             iconCustomEmojiId: $this->getIconCustomEmojiId(),
             style: $this->getStyle(),

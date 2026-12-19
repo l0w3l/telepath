@@ -4,48 +4,74 @@ declare(strict_types=1);
 
 namespace Lowel\Telepath\Helpers;
 
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
+
 class Hasher
 {
-    const BASE62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    public const BASE62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-    public static function shortHash(string $text, $len = 8): string
+    private const ENCRYPTED_PREFIX = 'crypt:';
+
+    public static function shortHash(string $text, int $len = 8): string
     {
-        return substr(md5($text), 0, $len);
+        return substr(md5($text), 0, max(0, $len));
     }
 
+    /**
+     * Encrypts the given string using the application encrypter (AES + MAC).
+     */
     public static function encrypt(string $text): string
     {
-        return self::binToBase62($text);
+        return self::ENCRYPTED_PREFIX.Crypt::encryptString($text);
     }
 
+    /**
+     * Decrypts a value encrypted by {@see self::encrypt()} or a legacy base62 value.
+     */
     public static function decrypt(string $text): string
     {
-        return self::base62ToBin($text); // или base62_decode
-    }
-
-    private static function binToBase62(string $bin): string
-    {
-        $num = gmp_init(bin2hex($bin), 16);
-        $result = '';
-        $base = strlen(self::BASE62);
-        while (gmp_cmp($num, 0) > 0) {
-            $rem = gmp_mod($num, $base);
-            $result = self::BASE62[gmp_intval($rem)].$result;
-            $num = gmp_div_q($num, $base);
+        if (str_starts_with($text, self::ENCRYPTED_PREFIX)) {
+            return Crypt::decryptString(substr($text, strlen(self::ENCRYPTED_PREFIX)));
         }
 
-        return $result ?: '0';
-    }
-
-    private static function base62ToBin(string $str): string
-    {
-        $num = gmp_init(0);
-        $base = strlen(self::BASE62);
-        $len = strlen($str);
-        for ($i = 0; $i < $len; $i++) {
-            $num = gmp_add(gmp_mul($num, $base), strpos(self::BASE62, $str[$i]));
+        // Backward compatibility with values produced by Hasher::encrypt() before 0.8.
+        if (preg_match('/^[0-9a-zA-Z]+$/', $text) !== 1) {
+            throw new DecryptException('The payload is invalid.');
         }
 
-        return hex2bin(gmp_strval($num, 16));
+        return self::legacyBase62Decode($text);
+    }
+
+    private static function legacyBase62Decode(string $encoded): string
+    {
+        $bytes = [];
+
+        foreach (str_split($encoded) as $char) {
+            $digit = strpos(self::BASE62, $char);
+
+            if ($digit === false) {
+                throw new DecryptException('The payload is invalid.');
+            }
+
+            $carry = $digit;
+
+            for ($i = count($bytes) - 1; $i >= 0; $i--) {
+                $value = $bytes[$i] * 62 + $carry;
+                $bytes[$i] = $value & 0xFF;
+                $carry = $value >> 8;
+            }
+
+            while ($carry > 0) {
+                array_unshift($bytes, $carry & 0xFF);
+                $carry >>= 8;
+            }
+        }
+
+        while ($bytes !== [] && $bytes[0] === 0) {
+            array_shift($bytes);
+        }
+
+        return $bytes === [] ? "\0" : pack('C*', ...$bytes);
     }
 }

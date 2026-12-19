@@ -11,11 +11,7 @@ final class TelegramRouteMatcher
 {
     public function match(TelegramRouteRegistry $registry, UpdateTypeEnum $updateType, Request $request): ?TelegramRouteDefinition
     {
-        foreach ($registry as $definition) {
-            if ($definition->updateType() !== $updateType) {
-                continue;
-            }
-
+        foreach ($registry->forType($updateType) as $definition) {
             if ($definition->route()?->matches($request)) {
                 return $definition;
             }

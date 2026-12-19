@@ -7,6 +7,7 @@ namespace Lowel\Telepath\Http\Middlewares\Buttons;
 use Closure;
 use Illuminate\Http\Request;
 use Lowel\Telepath\Facades\SpiritBox;
+use Lowel\Telepath\Facades\SpiritBoxAsync;
 
 class AnswerCallbackQueryMiddleware
 {
@@ -15,7 +16,11 @@ class AnswerCallbackQueryMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        SpiritBox::answerCallbackQuery();
+        if ((bool) config('telepath.async')) {
+            SpiritBoxAsync::answerCallbackQuery();
+        } else {
+            SpiritBox::answerCallbackQuery();
+        }
 
         $response = $next($request);
 
