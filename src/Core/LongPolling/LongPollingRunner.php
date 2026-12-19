@@ -17,12 +17,20 @@ use Throwable;
 
 final readonly class LongPollingRunner
 {
+    private const IDLE_SLEEP_MS = 100;
+
+    private const MAX_RETRY_DELAY_SECONDS = 60;
+
+    private string $offsetCacheKey;
+
     public function __construct(
         private TelegramBotApi $api,
         private TelegramDispatcher $dispatcher,
         private Profile $profile,
         private CacheRepository $cache,
-    ) {}
+    ) {
+        $this->offsetCacheKey = $this->buildOffsetCacheKey();
+    }
 
     /**
      * @param  callable(): bool  $shouldStop
@@ -47,11 +55,23 @@ final readonly class LongPollingRunner
 
                 $failedPolls = 0;
 
+                $hasUpdates = false;
+
                 foreach ($updates as $update) {
-                    $this->dispatchWithRetries($update);
+                    $this->dispatchWithRetries($update, $shouldStop);
 
                     $offset = $update->updateId + 1;
-                    $this->cache->put($this->offsetCacheKey(), $offset);
+                    $hasUpdates = true;
+                }
+
+                // Persist once per batch. A crash mid-batch may replay already handled
+                // updates, which is acceptable under at-least-once delivery.
+                if ($hasUpdates) {
+                    $this->cache->put($this->offsetCacheKey, $offset);
+                }
+
+                if ($updates === [] && (int) $this->profile->timeout <= 0) {
+                    $this->pauseWhenIdle($shouldStop);
                 }
             } catch (Throwable $exception) {
                 $failedPolls++;
@@ -62,12 +82,23 @@ final readonly class LongPollingRunner
                     throw $exception;
                 }
 
-                $this->sleepAfterException();
+                if ($shouldStop()) {
+                    return;
+                }
+
+                $this->sleepAfterException($failedPolls, $exception, $shouldStop);
+
+                if ($shouldStop()) {
+                    return;
+                }
             }
         }
     }
 
-    private function dispatchWithRetries(Update $update): void
+    /**
+     * @param  callable(): bool  $shouldStop
+     */
+    private function dispatchWithRetries(Update $update, callable $shouldStop): void
     {
         $attempt = 0;
 
@@ -86,6 +117,10 @@ final readonly class LongPollingRunner
                     return;
                 }
 
+                if ($shouldStop()) {
+                    return;
+                }
+
                 $attempt++;
 
                 Log::warning('Failed to dispatch Telegram update, retrying', [
@@ -94,14 +129,30 @@ final readonly class LongPollingRunner
                     'exception' => $exception,
                 ]);
 
-                $this->sleepAfterException();
+                $this->sleepAfterException($attempt, $exception, $shouldStop);
+
+                if ($shouldStop()) {
+                    return;
+                }
             }
         }
     }
 
+    /**
+     * @param  callable(): bool  $shouldStop
+     */
+    private function pauseWhenIdle(callable $shouldStop): void
+    {
+        if ($shouldStop()) {
+            return;
+        }
+
+        Sleep::for(self::IDLE_SLEEP_MS)->milliseconds();
+    }
+
     private function loadOffset(): int
     {
-        $offset = $this->cache->get($this->offsetCacheKey());
+        $offset = $this->cache->get($this->offsetCacheKey);
 
         if (is_int($offset)) {
             return $offset;
@@ -114,7 +165,7 @@ final readonly class LongPollingRunner
         return (int) $this->profile->offset;
     }
 
-    private function offsetCacheKey(): string
+    private function buildOffsetCacheKey(): string
     {
         $tokenHash = substr(hash('sha256', (string) $this->profile->token), 0, 12);
 
@@ -126,12 +177,42 @@ final readonly class LongPollingRunner
         return max(0, (int) $this->profile->repeatAfterException);
     }
 
-    private function sleepAfterException(): void
+    /**
+     * @param  callable(): bool  $shouldStop
+     */
+    private function sleepAfterException(int $attempt, ?Throwable $exception, callable $shouldStop): void
     {
-        $seconds = max(0, (int) $this->profile->timeoutAfterException);
+        $delay = $this->retryDelaySeconds($attempt, $this->retryAfterSeconds($exception));
 
-        if ($seconds > 0) {
-            Sleep::for($seconds)->seconds();
+        if ($delay <= 0 || $shouldStop()) {
+            return;
         }
+
+        Sleep::for($delay)->seconds();
+    }
+
+    private function retryDelaySeconds(int $attempt, ?int $retryAfter): int
+    {
+        $base = $retryAfter ?? max(0, (int) $this->profile->timeoutAfterException);
+
+        if ($base <= 0) {
+            return 0;
+        }
+
+        $base = min($base, self::MAX_RETRY_DELAY_SECONDS);
+        $multiplier = 2 ** min(max(0, $attempt - 1), 10);
+
+        return (int) min(self::MAX_RETRY_DELAY_SECONDS, $base * $multiplier);
+    }
+
+    private function retryAfterSeconds(?Throwable $exception): ?int
+    {
+        if (! ($exception instanceof TelegramException) || ! ($exception->failResult instanceof FailResult)) {
+            return null;
+        }
+
+        $retryAfter = $exception->failResult->parameters?->retryAfter;
+
+        return $retryAfter !== null && $retryAfter > 0 ? $retryAfter : null;
     }
 }

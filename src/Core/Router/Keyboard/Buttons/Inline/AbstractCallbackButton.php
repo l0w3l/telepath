@@ -15,6 +15,11 @@ use Phptg\BotApi\Type\KeyboardButton;
 
 abstract class AbstractCallbackButton extends AbstractInlineButton
 {
+    /**
+     * @var array<class-string, string>
+     */
+    private static array $callbackDataIds = [];
+
     protected string $callbackData = '';
 
     protected string $pattern = '.*';
@@ -23,14 +28,15 @@ abstract class AbstractCallbackButton extends AbstractInlineButton
 
     public function resolveCallbackData(): string
     {
-        $callbackQuery = Extrasense::update()->callbackQuery;
+        $data = Extrasense::update()->callbackQuery->data ?? '';
+        $prefix = static::getCallbackDataId();
 
-        return str_replace($this->getCallbackDataId(), '', $callbackQuery->data);
+        return str_starts_with($data, $prefix) ? substr($data, strlen($prefix)) : $data;
     }
 
     public static function getCallbackDataId(): string
     {
-        return Hasher::shortHash(static::class).':';
+        return self::$callbackDataIds[static::class] ??= Hasher::shortHash(static::class).':';
     }
 
     public function getCallbackData(): string

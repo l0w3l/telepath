@@ -80,17 +80,12 @@ abstract class AbstractKeyboardBuilder implements KeyboardBuilderInterface
 
     public function column(?ButtonInterface ...$buttons): static
     {
-        $clearButtons = [];
         foreach ($buttons as $button) {
             if ($button === null) {
                 continue;
             }
 
-            $clearButtons[] = $button;
-        }
-
-        if ($clearButtons !== []) {
-            $this->keyboardMarkup = array_merge($this->keyboardMarkup, array_map(fn ($x) => [$x], $clearButtons));
+            $this->keyboardMarkup[] = [$button];
         }
 
         return $this;

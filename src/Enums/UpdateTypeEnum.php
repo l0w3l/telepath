@@ -44,19 +44,20 @@ enum UpdateTypeEnum: string
         static $map = null;
 
         $map ??= array_combine(
-            array_map(fn (self $type) => Str::camel($type->value), self::cases()),
+            array_map(static fn (self $type): string => Str::camel($type->value), self::cases()),
             self::cases()
         );
 
+        $properties = get_object_vars($update);
         $types = [];
 
         foreach ($map as $property => $type) {
-            if ($update->{$property}) {
-                $types[$type->value] = $type;
+            if ($properties[$property] ?? null) {
+                $types[] = $type;
             }
         }
 
-        return array_values($types);
+        return $types;
     }
 
     public static function extractText(Update $update, UpdateTypeEnum $type): ?string

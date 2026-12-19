@@ -18,41 +18,27 @@ class RequestFactory
             $text = substr($text, 1);
         }
 
-        $request = Request::create(
-            uri: sprintf(
-                'telepath/%s/%s',
-                $updateType->value,
-                urlencode($text ?? '')
-            ),
-            method: 'POST',
-            content: $update->getRaw(),
-        );
-
-        foreach (request()->headers->all() as $key => $values) {
-            $request->headers->set($key, $values);
-        }
-
-        $request->attributes->set('telepath.update', $update);
-
-        return $request;
+        return self::fromPayload($update, $updateType, $text);
     }
 
     public static function fromRaw(Update $update, UpdateTypeEnum $updateType, ?string $data = ''): Request
+    {
+        return self::fromPayload($update, $updateType, $data);
+    }
+
+    public static function fromPayload(Update $update, UpdateTypeEnum $updateType, ?string $payload = null): Request
     {
         $request = Request::create(
             uri: sprintf(
                 'telepath/%s/%s',
                 $updateType->value,
-                urlencode($data ?? '')
+                rawurlencode($payload ?? '')
             ),
             method: 'POST',
-            content: $update->getRaw(),
+            content: $update->getRaw() ?? '',
         );
 
-        foreach (request()->headers->all() as $key => $values) {
-            $request->headers->set($key, $values);
-        }
-
+        $request->headers->replace(request()->headers->all());
         $request->attributes->set('telepath.update', $update);
 
         return $request;

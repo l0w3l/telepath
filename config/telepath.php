@@ -49,6 +49,14 @@ return [
      */
     'async' => env('TELEPATH_ASYNC', false),
 
+    // Queue name for SpiritBoxAsync jobs; null uses the default queue.
+    'async_queue' => env('TELEPATH_ASYNC_QUEUE'),
+
+    // Queue worker limits for SpiritBoxAsync jobs.
+    'async_timeout' => (int) env('TELEPATH_ASYNC_TIMEOUT', 30),
+    'async_tries' => (int) env('TELEPATH_ASYNC_TRIES', 3),
+    'async_backoff' => (int) env('TELEPATH_ASYNC_BACKOFF', 5),
+
     /**
      * see @link \Lowel\Telepath\Config\Profile
      */

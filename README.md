@@ -89,9 +89,11 @@ Other new upstream methods and types are available through `TelegramBotApi`
 injected into a handler or through `SpiritBox::call(new Method(...))`.
 
 Long polling (`php artisan telepath:run`) persists the current update offset in
-the configured cache store (`telepath.store`) and resumes from it after restart.
-Failed polls and update handlers are retried according to `repeat_after_exception`
-and `timeout_after_exception` profile settings.
+the configured cache store (`telepath.store`) once per received batch and resumes
+from it after restart (at-least-once delivery: a crash mid-batch may replay updates).
+Failed polls and update handlers are retried with exponential backoff according to
+`repeat_after_exception` and `timeout_after_exception` profile settings (telegram
+`retry_after` is respected for API rate limits).
 
 Start up:
 
@@ -176,6 +178,14 @@ return [
 
     'profile' => 'default',
 
+    'async' => env('TELEPATH_ASYNC', false),
+
+    // Queue name for SpiritBoxAsync jobs; null uses the default queue.
+    'async_queue' => env('TELEPATH_ASYNC_QUEUE'),
+    'async_timeout' => (int) env('TELEPATH_ASYNC_TIMEOUT', 30),
+    'async_tries' => (int) env('TELEPATH_ASYNC_TRIES', 3),
+    'async_backoff' => (int) env('TELEPATH_ASYNC_BACKOFF', 5),
+
     /**
      * see @link \Lowel\Telepath\Config\Profile
      */
@@ -209,11 +219,14 @@ The only one necessary thing is the *token* field. But lets try looks on all fie
   - *ttl* - decide how long conversation memory would work for each conversation message;
 - *routes* - path to the routes handlers definition context (default *routes/telegram.php*);
 - *profile* - default telegram bot profile name;
+- *async* - enable asynchronous SpiritBox responses (queue worker required; also makes callback answer async);
+- *async_queue* - queue name for SpiritBoxAsync jobs (default: application default queue);
+- *async_timeout* / *async_tries* / *async_backoff* - queue worker limits for SpiritBoxAsync jobs;
 - *profiles* - list of telegram bot profiles;
   - *token* - telegram bot token that you receive from [@BotFather](https://t.me/BotFather) (REQUIRED, pass throw TELEPATH_TOKEN env field);
-  - *offset* - telegram getUpdates offset field (default 0);
+  - *offset* - initial telegram getUpdates offset (default 0; subsequent offsets are persisted in `telepath.store` cache);
   - *limit* - telegram getUpdates limit field (default 100);
-  - *timeout* - telegram getUpdates timeout field (default 30);
+  - *timeout* - telegram getUpdates timeout field (default 5);
   - *allowed_updates* - telegram getUpdates allowed_updates field (default '*');
   - *whitelist* - comma separated list of user IDs that are allowed to interact with the bot (default empty);
   - *blacklist* - comma separated list of user IDs that are not allowed to interact with the bot (default empty);

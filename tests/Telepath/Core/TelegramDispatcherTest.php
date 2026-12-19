@@ -275,3 +275,18 @@ test('constraints added to returned routes affect matching', function (): void {
 
     expect($hits)->toBe(['fallback', 'constrained']);
 });
+
+test('message payload with spaces and plus signs reaches the handler intact', function (): void {
+    $received = null;
+    $this->updatesMockBuilder->addMessage('hello world+plus');
+
+    $this->withinTelegramRoutes(function () use (&$received): void {
+        Telepath::onMessage(function (string $payload) use (&$received): void {
+            $received = $payload;
+        }, '.*');
+    });
+
+    $this->dispatchTelegramUpdates();
+
+    expect($received)->toBe('hello world+plus');
+});

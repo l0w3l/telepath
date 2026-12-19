@@ -21,9 +21,15 @@ final class TelegramRouteRegistry implements Countable, IteratorAggregate
      */
     private array $definitions = [];
 
+    /**
+     * @var array<string, list<TelegramRouteDefinition>>
+     */
+    private array $definitionsByType = [];
+
     public function append(TelegramRouteDefinition $definition): TelegramRouteDefinition
     {
         $this->definitions[] = $definition;
+        $this->definitionsByType[$definition->updateType()->value][] = $definition;
 
         return $definition;
     }
@@ -48,6 +54,14 @@ final class TelegramRouteRegistry implements Countable, IteratorAggregate
         return $this->definitions;
     }
 
+    /**
+     * @return list<TelegramRouteDefinition>
+     */
+    public function forType(UpdateTypeEnum $type): array
+    {
+        return $this->definitionsByType[$type->value] ?? [];
+    }
+
     public function count(): int
     {
         return count($this->definitions);
@@ -56,6 +70,7 @@ final class TelegramRouteRegistry implements Countable, IteratorAggregate
     public function clear(): void
     {
         $this->definitions = [];
+        $this->definitionsByType = [];
     }
 
     /**

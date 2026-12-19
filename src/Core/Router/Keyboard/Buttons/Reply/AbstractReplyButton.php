@@ -13,6 +13,11 @@ use Phptg\BotApi\Type\KeyboardButton;
 
 abstract class AbstractReplyButton extends AbstractButton implements ButtonInterface
 {
+    /**
+     * @var array<class-string, array{exists: bool, pattern: ?string}>
+     */
+    private static array $patternCache = [];
+
     public function toButton(): KeyboardButton
     {
         return new KeyboardButton(
@@ -31,13 +36,30 @@ abstract class AbstractReplyButton extends AbstractButton implements ButtonInter
 
     private function resolvePattern(): ?string
     {
-        try {
-            $ref = new \ReflectionMethod(static::class, 'pattern');
+        $class = static::class;
 
-            return $ref->invoke(null);
-        } catch (\ReflectionException $e) {
-            return $this->getText();
+        if (! array_key_exists($class, self::$patternCache)) {
+            try {
+                $ref = new \ReflectionMethod($class, 'pattern');
+
+                /** @var ?string $pattern */
+                $pattern = $ref->invoke(null);
+
+                self::$patternCache[$class] = [
+                    'exists' => true,
+                    'pattern' => $pattern,
+                ];
+            } catch (\ReflectionException) {
+                self::$patternCache[$class] = [
+                    'exists' => false,
+                    'pattern' => null,
+                ];
+            }
         }
+
+        $cached = self::$patternCache[$class];
+
+        return $cached['exists'] ? $cached['pattern'] : $this->getText();
     }
 
     public static function trigger(): void

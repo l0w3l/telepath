@@ -22,6 +22,23 @@ class Context implements ContextInterface
 
     private ?UpdateTypeEnum $type = null;
 
+    private bool $userResolved = false;
+
+    private ?User $user = null;
+
+    private bool $messageResolved = false;
+
+    private ?Message $message = null;
+
+    private bool $chatResolved = false;
+
+    private ?Chat $chat = null;
+
+    /**
+     * @var array<string, Profile>
+     */
+    private array $profiles = [];
+
     public static function register(Application $app): void
     {
         $app->singleton(Context::class, fn () => new self);
@@ -36,6 +53,7 @@ class Context implements ContextInterface
     public function onBefore(Update $update): void
     {
         $this->update = $update;
+        $this->resetCache();
     }
 
     public function setType(UpdateTypeEnum $type): void
@@ -47,6 +65,7 @@ class Context implements ContextInterface
     {
         $this->update = null;
         $this->type = null;
+        $this->resetCache();
     }
 
     public function update(): Update
@@ -61,97 +80,49 @@ class Context implements ContextInterface
 
     public function user(): User
     {
-        try {
-            $update = $this->update();
+        $this->update();
 
-            return
-                $update->businessConnection->user
-                ?? $update->managedBot->user
-                ?? $update->subscription->user
-                ?? $update->messageReaction->user
-                ?? $update->inlineQuery->from
-                ?? $update->chosenInlineResult->from
-                ?? $update->callbackQuery->from
-                ?? $update->shippingQuery->from
-                ?? $update->preCheckoutQuery->from
-                ?? $update->pollAnswer->user
-                ?? $update->chatMember->from
-                ?? $update->myChatMember->from
-                ?? $update->chatJoinRequest->from
-                ?? $update->purchasedPaidMedia->from
-                ?? $update->widgetQuery->from
-                ?? $update->sharedWidgetQuery->from
-                ?? $update->chatBoost?->boost?->source?->getUser()
-                ?? throw new UserNotFoundInCurrentContextException('User not found in current context');
-        } catch (UserNotFoundInCurrentContextException $e) {
-            try {
-                $message = $this->message();
-            } catch (MessageNotFoundInCurrentContextException $e) {
-                throw new UserNotFoundInCurrentContextException('User not found in current context', previous: $e);
-            }
-
-            return $message->from
-                ?? $message->viaBot
-                ?? $message->leftChatMember
-                ?? $message->senderBusinessBot
-                ?? throw new UserNotFoundInCurrentContextException('User not found in current context');
-        }
+        return $this->findUser() ?? throw new UserNotFoundInCurrentContextException(
+            'User not found in current context',
+            previous: $this->findMessage() === null
+                ? new MessageNotFoundInCurrentContextException('Message not found in current context')
+                : null,
+        );
     }
 
     public function message(): Message
     {
-        $update = $this->update();
+        $this->update();
 
-        return $update->message
-            ?? $update->guestMessage
-            ?? $update->editedMessage
-            ?? $update->businessMessage
-            ?? $update->editedBusinessMessage
-            ?? $update->channelPost
-            ?? $update->editedChannelPost
-            ?? $update->callbackQuery->message
-            ?? throw new MessageNotFoundInCurrentContextException('Message not found in current context');
+        return $this->findMessage() ?? throw new MessageNotFoundInCurrentContextException('Message not found in current context');
     }
 
     public function chat(): Chat
     {
-        try {
-            $message = $this->message();
+        $this->update();
 
-            return $message->chat;
-        } catch (MessageNotFoundInCurrentContextException $e) {
-            $update = $this->update();
-
-            return $update->deletedBusinessMessages->chat
-                ?? $update->stoppedMessageGeneration->chat
-                ?? $update->widgetQuery->chat
-                ?? $update->messageReaction->chat
-                ?? $update->messageReactionCount->chat
-                ?? $update->pollAnswer->voterChat
-                ?? $update->chatMember->chat
-                ?? $update->myChatMember->chat
-                ?? $update->chatJoinRequest->chat
-                ?? $update->chatBoost->chat
-                ?? $update->removedChatBoost->chat
-                ?? $update->messageReaction->actorChat
-                ?? throw new ChatNotFoundInCurrentContextException('Chat not found in current context');
-        }
+        return $this->findChat() ?? throw new ChatNotFoundInCurrentContextException('Chat not found in current context');
     }
 
     public function profile(?string $profileKey = null): Profile
     {
-        return new Profile($profileKey ?? config('telepath.profile'));
+        $profileKey ??= (string) config('telepath.profile');
+
+        return $this->profiles[$profileKey] ??= new Profile($profileKey);
     }
 
     public function imaginate(Update $dream, callable $callback): void
     {
         $reality = $this->update;
+        $realityCache = $this->snapshotCache();
 
         try {
             $this->update = $dream;
+            $this->resetCache();
             $callback();
         } finally {
             $this->update = $reality;
+            $this->restoreCache($realityCache);
         }
     }
 
@@ -159,8 +130,167 @@ class Context implements ContextInterface
     {
         $replicate = new self;
 
-        $replicate->update = $update;
+        $replicate->onBefore($update);
 
         return $replicate;
+    }
+
+    private function findUser(): ?User
+    {
+        if ($this->userResolved) {
+            return $this->user;
+        }
+
+        $this->userResolved = true;
+
+        $update = $this->update;
+
+        if ($update === null) {
+            return $this->user = null;
+        }
+
+        $user = $update->businessConnection->user
+            ?? $update->managedBot->user
+            ?? $update->subscription->user
+            ?? $update->messageReaction->user
+            ?? $update->inlineQuery->from
+            ?? $update->chosenInlineResult->from
+            ?? $update->callbackQuery->from
+            ?? $update->shippingQuery->from
+            ?? $update->preCheckoutQuery->from
+            ?? $update->pollAnswer->user
+            ?? $update->chatMember->from
+            ?? $update->myChatMember->from
+            ?? $update->chatJoinRequest->from
+            ?? $update->purchasedPaidMedia->from
+            ?? $update->widgetQuery->from
+            ?? $update->sharedWidgetQuery->from
+            ?? $update->chatBoost?->boost?->source?->getUser()
+            ?? null;
+
+        if ($user === null) {
+            $message = $this->findMessage();
+
+            $user = $message->from
+                ?? $message->viaBot
+                ?? $message->leftChatMember
+                ?? $message->senderBusinessBot
+                ?? null;
+        }
+
+        return $this->user = $user;
+    }
+
+    private function findMessage(): ?Message
+    {
+        if ($this->messageResolved) {
+            return $this->message;
+        }
+
+        $this->messageResolved = true;
+
+        $update = $this->update;
+
+        if ($update === null) {
+            return $this->message = null;
+        }
+
+        $callbackMessage = $update->callbackQuery?->message;
+
+        return $this->message = $update->message
+            ?? $update->guestMessage
+            ?? $update->editedMessage
+            ?? $update->businessMessage
+            ?? $update->editedBusinessMessage
+            ?? $update->channelPost
+            ?? $update->editedChannelPost
+            ?? ($callbackMessage instanceof Message ? $callbackMessage : null);
+    }
+
+    private function findChat(): ?Chat
+    {
+        if ($this->chatResolved) {
+            return $this->chat;
+        }
+
+        $this->chatResolved = true;
+
+        if ($this->update === null) {
+            return $this->chat = null;
+        }
+
+        $message = $this->findMessage();
+
+        if ($message !== null) {
+            return $this->chat = $message->chat;
+        }
+
+        $update = $this->update;
+
+        return $this->chat = $update->deletedBusinessMessages->chat
+            ?? $update->stoppedMessageGeneration->chat
+            ?? $update->widgetQuery->chat
+            ?? $update->messageReaction->chat
+            ?? $update->messageReactionCount->chat
+            ?? $update->pollAnswer->voterChat
+            ?? $update->chatMember->chat
+            ?? $update->myChatMember->chat
+            ?? $update->chatJoinRequest->chat
+            ?? $update->chatBoost->chat
+            ?? $update->removedChatBoost->chat
+            ?? $update->messageReaction->actorChat
+            ?? null;
+    }
+
+    private function resetCache(): void
+    {
+        $this->userResolved = false;
+        $this->user = null;
+        $this->messageResolved = false;
+        $this->message = null;
+        $this->chatResolved = false;
+        $this->chat = null;
+    }
+
+    /**
+     * @return array{
+     *     userResolved: bool,
+     *     user: ?User,
+     *     messageResolved: bool,
+     *     message: ?Message,
+     *     chatResolved: bool,
+     *     chat: ?Chat,
+     * }
+     */
+    private function snapshotCache(): array
+    {
+        return [
+            'userResolved' => $this->userResolved,
+            'user' => $this->user,
+            'messageResolved' => $this->messageResolved,
+            'message' => $this->message,
+            'chatResolved' => $this->chatResolved,
+            'chat' => $this->chat,
+        ];
+    }
+
+    /**
+     * @param  array{
+     *     userResolved: bool,
+     *     user: ?User,
+     *     messageResolved: bool,
+     *     message: ?Message,
+     *     chatResolved: bool,
+     *     chat: ?Chat,
+     * }  $cache
+     */
+    private function restoreCache(array $cache): void
+    {
+        $this->userResolved = $cache['userResolved'];
+        $this->user = $cache['user'];
+        $this->messageResolved = $cache['messageResolved'];
+        $this->message = $cache['message'];
+        $this->chatResolved = $cache['chatResolved'];
+        $this->chat = $cache['chat'];
     }
 }

@@ -37,25 +37,24 @@ final class Profile
         }
 
         $snakeName = Str::snake($name);
-        $mutator = $this->mutator($snakeName);
+        $value = config("telepath.profiles.{$this->profileName}.{$snakeName}");
 
-        return $this->cache[$name] = $mutator(config("telepath.profiles.{$this->profileName}.{$snakeName}"));
+        return $this->cache[$name] = match ($snakeName) {
+            'allowed_updates' => UpdateTypeEnum::toArray(explode(',', $value)),
+            'whitelist', 'blacklist' => $this->parseIntList($value),
+            'parse_mode' => ParseModeEnum::from($value)->value,
+            default => $value,
+        };
     }
 
-    private function mutator(string $name): callable
+    /**
+     * @return int[]
+     */
+    private function parseIntList(mixed $value): array
     {
-        return match ($name) {
-            'allowed_updates' => fn ($value) => UpdateTypeEnum::toArray(explode(',', $value)),
-            'whitelist' => fn ($value) => array_map(
-                fn (string $x) => (int) $x,
-                array_filter(array_map('trim', explode(',', (string) $value)), fn (string $x) => $x !== '')
-            ),
-            'blacklist' => fn ($value) => array_map(
-                fn (string $x) => (int) $x,
-                array_filter(array_map('trim', explode(',', (string) $value)), fn (string $x) => $x !== '')
-            ),
-            'parse_mode' => fn ($value) => ParseModeEnum::from($value)->value,
-            default => fn ($value) => $value,
-        };
+        return array_map(
+            static fn (string $x) => (int) $x,
+            array_filter(array_map('trim', explode(',', (string) $value)), static fn (string $x) => $x !== '')
+        );
     }
 }

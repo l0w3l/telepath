@@ -19,6 +19,7 @@ use Lowel\Telepath\Commands\RunCommand;
 use Lowel\Telepath\Components\Context\Context;
 use Lowel\Telepath\Core\Router\TelegramDispatcher;
 use Lowel\Telepath\Core\Router\TelegramRouteFactory;
+use Lowel\Telepath\Core\Router\TelegramRouteLoader;
 use Lowel\Telepath\Core\Router\TelegramRouteMatcher;
 use Lowel\Telepath\Core\Router\TelegramRouter;
 use Lowel\Telepath\Core\Router\TelegramRouteRegistry;
@@ -97,6 +98,7 @@ class TelepathServiceProvider extends PackageServiceProvider
         $this->app->singleton(TelegramRouteRegistry::class);
         $this->app->singleton(TelegramRouteFactory::class);
         $this->app->singleton(TelegramRouteMatcher::class);
+        $this->app->singleton(TelegramRouteLoader::class);
         $this->app->singleton(TelegramDispatcher::class);
 
         $this->app->singleton(TelegramRouterInterface::class, function ($app) {
@@ -158,16 +160,6 @@ class TelepathServiceProvider extends PackageServiceProvider
                 $update = Update::fromJson($request->getContent());
 
                 return app(TelegramDispatcher::class)->dispatch($update);
-            });
-
-            app(TelegramRouterInterface::class)->group(['middleware' => [
-                ErrorReportMiddleware::class,
-            ]], function () {
-                $routes = config('telepath.routes');
-
-                if (is_string($routes) && is_file($routes)) {
-                    require $routes;
-                }
             });
 
             Route::any('/{any}', function () {
